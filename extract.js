@@ -1,5 +1,6 @@
 // Převod PDF -> řádky -> bloky -> Markdown / prostý text.
 import * as pdfjs from './pdf.js';
+import { recognize, makeCanvas, imageToCanvas, scaleFor } from './ocr.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
 
@@ -16,7 +17,13 @@ class CMapReaderFactory {
 
 /* ---------- čtení PDF ---------- */
 
-export async function readPdf(data, { onProgress, onPassword }) {
+const chars = lines => lines.reduce((n, l) => n + l.text.length, 0);
+const { OPS } = pdfjs;
+const IMAGE_OPS = new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject,
+  OPS.paintImageXObjectRepeat, OPS.paintImageMaskXObjectGroup, OPS.paintImageMaskXObjectRepeat, OPS.paintInlineImageXObjectGroup]);
+
+// ocr = { lang, active(): bool, onProgress(strana, celkem, podíl) }
+export async function readPdf(data, { onProgress, onPassword, ocr }) {
   const task = pdfjs.getDocument({
     data, CMapReaderFactory, useWorkerFetch: false, isEvalSupported: false,
     disableFontFace: true, verbosity: 0,
@@ -46,15 +53,55 @@ export async function readPdf(data, { onProgress, onPassword }) {
           });
         }
       }
-      pages.push({ n, width: view.width, height: view.height, lines: toLines(items, view, fonts) });
+      const out = { n, width: view.width, height: view.height, lines: toLines(items, view, fonts) };
+      pages.push(out);
+      // Sken mívá i krátkou textovou vrstvu (razítko skeneru), proto nestačí testovat prázdnou stránku.
+      if (chars(out.lines) < 100 && ocr.active()) {
+        const { fnArray } = await page.getOperatorList();
+        if (fnArray.some(f => IMAGE_OPS.has(f)) || (!out.lines.length && fnArray.length)) {
+          ocr.onProgress(n, doc.numPages, 0);
+          const scale = scaleFor(view.width, view.height, 300 / 72);
+          const { canvas, ctx } = makeCanvas(view.width * scale, view.height * scale);
+          // Režim tisku nečeká na překreslení obrazovky, takže běží i na pozadí.
+          await page.render({ canvasContext: ctx, viewport: page.getViewport({ scale }), intent: 'print' }).promise;
+          const found = finish(await recognize(canvas, scale, ocr.lang, p => ocr.onProgress(n, doc.numPages, p)));
+          if (chars(found) > chars(out.lines) * 1.5) { out.lines = found; out.ocr = true; }
+        }
+      }
       page.cleanup();
-      onProgress?.(n, doc.numPages);
+      onProgress(n, doc.numPages);
     }
-    return pages;
+    return evenSizes(pages);
   } catch (e) {
     if (cancelled) e = Object.assign(new Error('Heslo nebylo zadáno.'), { cancelled });
     throw e;
   } finally { task.destroy(); }
+}
+
+export async function readImages(files, ocr) {
+  const pages = [];
+  for (const [i, file] of files.entries()) {
+    const n = i + 1, page = { n, width: 595, height: 842, lines: [] };
+    pages.push(page);
+    if (!ocr.active()) continue;
+    ocr.onProgress(n, files.length, 0);
+    const canvas = await imageToCanvas(file), scale = canvas.width / page.width;
+    page.height = canvas.height / scale;
+    page.lines = finish(await recognize(canvas, scale, ocr.lang, p => ocr.onProgress(n, files.length, p)));
+    page.ocr = page.lines.length > 0;
+  }
+  return evenSizes(pages);
+}
+
+// Výška písma změřená z obrazu kolísá; bez srovnání by vznikaly falešné nadpisy a odstavce.
+function evenSizes(pages) {
+  const lines = pages.flatMap(p => p.lines).filter(l => l.ocr);
+  const base = median(lines.flatMap(l => Array(Math.ceil(l.text.length / 10)).fill(l.size)));
+  for (const l of lines) {
+    const r = l.size / base;
+    l.size = base * (r > 0.78 && r < 1.25 ? 1 : Math.round(r * 4) / 4 || 0.25);
+  }
+  return pages;
 }
 
 const ACCENT = { 'ˇ': '\u030c', '´': '\u0301', '˚': '\u030a' };
@@ -108,6 +155,10 @@ function toLines(items, view, fonts) {
     prev = { str: it.str, x, y };
     eol = it.hasEOL;
   }
+  return finish(lines);
+}
+
+function finish(lines) {
   for (const l of lines) {
     for (const c of l.cells) { c.runs.forEach(r => r.t = clean(r.t)); c.text = plain(c.runs); }
     // Odrážka nebo číslo odsazené od textu není samostatná buňka tabulky.
@@ -155,7 +206,8 @@ function findRunning(pages) {
   for (const p of pages) for (const l of p.lines) {
     const zone = l.y < p.height * 0.1 ? 'h' : l.y > p.height * 0.91 ? 'z' : '';
     if (!zone) continue;
-    const key = zone + l.text.replace(/\d+/g, '#').toLowerCase();
+    const text = l.text.replace(/\d+/g, '#').toLowerCase();
+    const key = zone + (text.replace(/[^\p{L}#]/gu, '') || text);   // mezery a tečky OCR kolísají
     if (!seen.has(key)) seen.set(key, []);
     seen.get(key).push([p.n, l]);
   }
@@ -340,7 +392,8 @@ export function render(allPages, o) {
     } else out += (out ? (item && prev?.item ? '\n' : '\n\n') : '') + s;
     page = b.page; prev = { item };
   }
-  return { text: out ? out + '\n' : '', dropped, empty: pages.filter(p => !p.lines.length).map(p => p.n) };
+  return { text: out ? out + '\n' : '', dropped, empty: pages.filter(p => !p.lines.length).map(p => p.n),
+    ocr: pages.filter(p => p.ocr).length };
 }
 
 function stripMarker(runs) {

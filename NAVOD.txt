@@ -19,4 +19,12 @@ dnech nepoužívání maže, a offline kopie by zmizela s nimi.
 
 PDF se nikam neodesílá. Na webu je jen samotná aplikace, ne vaše dokumenty.
 
+AKTUALIZACE ZE STARŠÍ VERZE
+
+Nahrajte všechny soubory znovu na stejné místo (stejnojmenné se přepíšou).
+Pak aplikaci na iPadu otevřete s internetem, počkejte asi minutu, úplně ji
+zavřete a znovu spusťte. Nová verze má tlačítko "Vybrat PDF nebo obrázky".
+Aplikace má asi 17 MB, první načtení proto chvíli trvá.
+
+Rozpoznávání textu zajišťuje Tesseract.js 6 (licence Apache 2.0).
 Čtení PDF zajišťuje knihovna PDF.js 4.10.38 (Mozilla, licence Apache 2.0).

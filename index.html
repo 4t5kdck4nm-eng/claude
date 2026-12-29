@@ -5,7 +5,7 @@
 <title>PDF na text</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Pojistka soukromí: stránka se smí připojit jen sama k sobě, obsah PDF nemá kam odejít. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; worker-src 'self' blob:; img-src 'self' data: blob:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self' data: blob:; worker-src 'self' blob:; img-src 'self' data: blob:; form-action 'none'; base-uri 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PDF na text">
 <meta name="theme-color" content="#ffd60a">
@@ -22,7 +22,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system
 aside{background:var(--side);color:var(--on);overflow-y:auto;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:20px}
 h1{font-size:32px;line-height:1.05;margin:0;letter-spacing:-.02em}
 main{display:flex;flex-direction:column;min-height:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0}
-button,input{font:inherit;color:inherit}
+button,input,select{font:inherit;color:inherit}
 button{min-height:44px;border:0;border-radius:10px;padding:0 16px;background:none;cursor:pointer;touch-action:manipulation}
 button:disabled{opacity:.4}
 :focus-visible{outline:3px solid #0a6cff;outline-offset:2px}
@@ -44,13 +44,14 @@ fieldset{border:0;border-top:1.5px solid var(--line);margin:0;padding:14px 0 0;d
 .opt{display:flex;align-items:center;gap:12px;min-height:44px}
 .opt input{width:22px;height:22px;flex:none;accent-color:var(--btn);margin:0}
 .field{display:grid;gap:4px;margin-top:8px}
-.field input,dialog input{height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--field);padding:0 12px;width:100%}
+.field input,.field select,dialog input{height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--field);padding:0 12px;width:100%}
 #off{margin:auto 0 0;font-size:14px}
 #bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--rule)}
 #name{flex:1 1 160px;height:44px;border:0;background:none;font-weight:600;padding:0;text-overflow:ellipsis}
 #note{margin:0;padding:10px 20px 0;color:var(--dim);font-size:15px}
 #note.bad{color:var(--bad)}
 progress{width:100%;height:6px;display:block;accent-color:#d9b400}
+#stop{align-self:flex-start;margin:12px 20px}
 #text{flex:1;width:100%;border:0;outline:0;resize:none;background:none;color:inherit;font:16px/1.6 ui-monospace,Menlo,monospace;padding:16px 20px}
 #empty{flex:1;display:grid;place-content:center;justify-items:center;gap:20px;padding:24px;text-align:center}
 #empty svg{width:min(300px,50vw);height:auto}
@@ -66,8 +67,8 @@ dialog div{display:flex;gap:8px;justify-content:flex-end}
 <body>
 <aside>
   <h1>PDF na text</h1>
-  <button id="pick" class="main">Vybrat PDF</button>
-  <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
+  <button id="pick" class="main">Vybrat PDF nebo obrázky</button>
+  <input id="file" type="file" accept="application/pdf,.pdf,image/*" multiple hidden>
   <ul id="list" aria-label="Otevřené soubory"></ul>
   <fieldset id="opts">
     <div class="seg" role="radiogroup" aria-label="Formát">
@@ -78,6 +79,14 @@ dialog div{display:flex;gap:8px;justify-content:flex-end}
     <label class="opt"><input type="checkbox" id="dropRunning" checked>Vynechat záhlaví a zápatí</label>
     <label class="opt"><input type="checkbox" id="pageMarks">Vyznačit začátky stran</label>
     <label class="opt"><input type="checkbox" id="byPosition">Řadit shora dolů</label>
+    <label class="field">Jazyk skenů a obrázků<select id="lang">
+      <option value="ces+eng">Čeština a angličtina</option>
+      <option value="ces">Čeština</option>
+      <option value="slk+eng">Slovenština a angličtina</option>
+      <option value="slk">Slovenština</option>
+      <option value="eng">Angličtina</option>
+      <option value="deu">Němčina</option>
+    </select></label>
     <label class="field">Strany<input id="range" placeholder="všechny, nebo např. 1-5, 8" autocomplete="off"></label>
   </fieldset>
   <p id="off" role="status">Aplikace se nespustila. Musí být otevřená z webové adresy, ne přímo ze Souborů.</p>
@@ -91,6 +100,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end}
   </div>
   <progress id="prog" max="1" value="0" hidden></progress>
   <p id="note" role="status" hidden></p>
+  <button id="stop" class="line" hidden>Ukončit rozpoznávání</button>
   <textarea id="text" aria-label="Získaný text" spellcheck="false" hidden></textarea>
   <div id="empty">
     <svg viewBox="0 0 300 220" aria-hidden="true">
@@ -101,7 +111,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end}
       <path d="M160 118h22m-9-10 10 10-10 10" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="M202 78h84M202 118h84M202 158h56" stroke="currentColor" stroke-width="5"/>
     </svg>
-    <p>Vyberte PDF, nebo ho sem přetáhněte z aplikace Soubory. Vše se zpracuje přímo v zařízení.</p>
+    <p>Vyberte PDF, sken nebo fotku textu, nebo je sem přetáhněte. Více obrázků vybraných najednou se spojí do jednoho dokumentu. Vše se zpracuje přímo v zařízení.</p>
   </div>
 </main>
 <dialog id="pw"><form method="dialog">

@@ -1,8 +1,9 @@
-import { readPdf, render, parsePages } from './extract.js';
+import { readPdf, readImages, render, parsePages } from './extract.js';
+import { stopOcr } from './ocr.js';
 
 const $ = id => document.getElementById(id);
 const CHECKS = ['join', 'dropRunning', 'pageMarks', 'byPosition'];
-const docs = [];          // {name, pages, error, progress, text, edited, dropped, empty}
+const docs = [];          // {name, files, images, pages, error, text, edited, …}
 let cur = null, flashTimer;
 
 /* ---------- volby ---------- */
@@ -10,12 +11,18 @@ const format = () => document.querySelector('[name=format]:checked').value;
 try {
   const o = JSON.parse(localStorage.getItem('pdf-na-text') || '{}');
   CHECKS.forEach(k => { if (k in o) $(k).checked = o[k]; });
+  if ([...$('lang').options].some(x => x.value === o.lang)) $('lang').value = o.lang;
   if (o.format === 'txt') document.querySelector('[value=txt]').checked = true;
 } catch { /* bez uložených voleb */ }
 let lastOpts = snapshot();
-function snapshot() { return { format: format(), ...Object.fromEntries(CHECKS.map(k => [k, $(k).checked])) }; }
+function snapshot() { return { format: format(), lang: $('lang').value, ...Object.fromEntries(CHECKS.map(k => [k, $(k).checked])) }; }
+function saveOpts() {
+  lastOpts = snapshot();
+  try { localStorage.setItem('pdf-na-text', JSON.stringify(lastOpts)); } catch { /* nevadí */ }
+}
 function restore(o) {
   CHECKS.forEach(k => $(k).checked = o[k]);
+  $('lang').value = o.lang;
   document.querySelector(`[value=${o.format}]`).checked = true;
 }
 
@@ -33,10 +40,15 @@ $('opts').addEventListener('change', e => {
     if (cur.edited && !confirm('Změna stran přepíše vaše úpravy textu. Pokračovat?')) { $('range').value = cur.range || ''; return; }
     cur.range = $('range').value;
     convert(cur);
+  } else if (e.target.id === 'lang') {
+    // Nový jazyk znamená číst obraz znovu, ale jen u otevřeného dokumentu.
+    const again = cur && !cur.error && (!cur.pages || cur.pages.some(p => p.ocr || !p.lines.length));
+    if (again && cur.edited && !confirm('Nové rozpoznání přepíše vaše úpravy textu. Pokračovat?')) { restore(lastOpts); return; }
+    saveOpts();
+    if (again) enqueue(cur);
   } else {
     if (docs.some(d => d.edited) && !confirm('Změna voleb přepíše vaše úpravy textu. Pokračovat?')) { restore(lastOpts); return; }
-    lastOpts = snapshot();
-    try { localStorage.setItem('pdf-na-text', JSON.stringify(lastOpts)); } catch { /* nevadí */ }
+    saveOpts();
     docs.forEach(convert);
   }
   show();
@@ -52,31 +64,71 @@ addEventListener('drop', e => {
   add([...e.dataTransfer.files]);
 });
 
-let queue = Promise.resolve();
+const isImage = f => f.type.startsWith('image/') || /\.(jpe?g|png|heic|heif|webp|gif|bmp|tiff?)$/i.test(f.name);
+const base = f => f.name.replace(/\.[^.]+$/, '');
+
 function add(files) {
-  for (const file of files) {
-    const d = { name: file.name.replace(/\.pdf$/i, ''), progress: 0 };
-    docs.push(d); cur = d;
-    queue = queue.then(() => load(d, file));   // po jednom kvůli paměti iPadu
+  const images = files.filter(isImage), groups = files.filter(f => !isImage(f)).map(f => [f]);
+  if (images.length) groups.push(images);          // více fotek najednou = stránky jednoho dokumentu
+  for (const g of groups) {
+    cur = { name: base(g[0]), files: g, images: g === images };
+    docs.push(cur); enqueue(cur);
   }
   show();
 }
-async function load(d, file) {
-  if (!docs.includes(d)) return;
+
+let queue = Promise.resolve(), waiting = 0, lock = null;
+function enqueue(d) {
+  const job = d.job = {};                          // novější úloha zneplatní rozdělanou
+  Object.assign(d, { pages: null, error: '', progress: 0, status: '', skip: false, reading: false, edited: false });
+  waiting++;
+  queue = queue.then(() => load(d, job)).finally(async () => {
+    if (--waiting) return;
+    lock?.release().catch(() => {}); lock = null;
+    await stopOcr().catch(() => {});               // uvolnit paměť
+  });
+}
+
+async function load(d, job) {
+  const live = () => d.job === job && docs.includes(d);
+  const check = () => { if (!live()) throw Object.assign(new Error('Zrušeno'), { stale: true }); };
+  if (!live()) return;
+  const lang = $('lang').value;
+  const ocr = {
+    lang,
+    active: () => { check(); return !d.skip; },
+    onProgress: (n, total, p) => {
+      if (!live()) return;
+      if (!d.reading) {
+        d.reading = true;
+        // Uspaný iPad by rozpoznávání zastavil.
+        if (!lock) navigator.wakeLock?.request('screen').then(l => { if (waiting) lock = l; else l.release(); }).catch(() => {});
+      }
+      d.progress = (n - 1 + p) / total;
+      d.status = `Rozpoznávám text z obrazu, strana ${n} z ${total}`;
+      if (d === cur) status();
+    },
+  };
   try {
-    d.pages = await readPdf(new Uint8Array(await file.arrayBuffer()), {
-      onProgress: (n, total) => { d.progress = n / total; d.status = `Čtu stranu ${n} z ${total}`; if (d === cur) status(); },
+    const pages = d.images ? await readImages(d.files, ocr) : await readPdf(new Uint8Array(await d.files[0].arrayBuffer()), {
+      ocr,
+      onProgress: (n, total) => { check(); d.progress = n / total; d.status = `Čtu stranu ${n} z ${total}`; if (d === cur) status(); },
       onPassword: wrong => askPassword(d.name, wrong),
     });
+    check();
+    d.pages = pages;
     convert(d);
   } catch (e) {
+    if (e.stale || !live()) return;
     console.error(e);
+    await stopOcr().catch(() => {});
     d.error = e.cancelled ? e.message
       : e.name === 'InvalidPDFException' ? 'Soubor není platné PDF nebo je poškozený.'
-      : 'PDF se nepodařilo přečíst: ' + e.message;
+      : 'Soubor se nepodařilo přečíst: ' + e.message;
   }
   show();
 }
+$('stop').onclick = () => { cur.skip = true; status(); };
 function askPassword(name, wrong) {
   const dlg = $('pw');
   $('pwmsg').textContent = (wrong ? 'Heslo nesouhlasí. ' : '') + `Zadejte heslo k souboru „${name}“.`;
@@ -121,19 +173,21 @@ function status() {
   clearTimeout(flashTimer);
   const loading = cur && !cur.pages && !cur.error;
   $('prog').hidden = !loading;
+  $('stop').hidden = !(loading && cur.reading && !cur.skip);
   if (loading) $('prog').value = cur.progress;
   let msg = '', bad = false;
-  if (loading) msg = cur.status || 'Otevírám soubor…';
+  if (loading) msg = cur.skip ? 'Dokončuji rozdělanou stranu…' : cur.status || 'Čeká na zpracování…';
   else if (cur?.error) { msg = cur.error; bad = true; }
   else if (cur?.rangeError) { msg = `Rozsah stran nesedí. Dokument má strany 1–${cur.pages.length}; zadejte třeba 1-5, 8.`; bad = true; }
   else if (cur) {
     const words = cur.text.split(/\s+/).filter(Boolean).length;
     if (cur.empty.length && !words) {
-      msg = 'V PDF není žádný text, nejspíš jde o sken. Tato aplikace text z obrázků nerozpoznává.'; bad = true;
+      msg = 'Nenašel se žádný text. Pomoct může ostřejší, rovně otočený obraz nebo jiný jazyk skenů.'; bad = true;
     } else {
       msg = `Počet slov: ${words.toLocaleString('cs')}`;
+      if (cur.ocr) msg += `. Strany rozpoznané z obrazu: ${cur.ocr}, zkontrolujte překlepy`;
       if (cur.dropped) msg += `. Vynechané řádky záhlaví a zápatí: ${cur.dropped}`;
-      if (cur.empty.length) msg += `. Strany bez textu (sken nebo prázdné): ${cur.empty.slice(0, 12).join(', ')}${cur.empty.length > 12 ? '…' : ''}`;
+      if (cur.empty.length) msg += `. Strany bez textu: ${cur.empty.slice(0, 12).join(', ')}${cur.empty.length > 12 ? '…' : ''}`;
     }
   }
   note(msg, bad);

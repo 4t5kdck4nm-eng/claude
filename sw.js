@@ -1,6 +1,8 @@
 // Při každé změně souborů zvyšte číslo verze, jinak iPad použije starou kopii.
-const VERSION = 'pdf-na-text-1';
+const VERSION = 'pdf-na-text-2';
 const FILES = ['./', 'index.html', 'app.js', 'extract.js', 'pdf.js', 'pdf.worker.js',
+  'ocr.js', 'ocr-lib.js', 'ocr-worker.js', 'ocr-core.js',
+  'ces.traineddata.gz', 'slk.traineddata.gz', 'eng.traineddata.gz', 'deu.traineddata.gz',
   'cmaps.json', 'manifest.webmanifest', 'icon.png'];
 
 self.addEventListener('install', e => e.waitUntil(
