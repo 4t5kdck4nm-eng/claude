@@ -1,0 +1,22 @@
+PDF NA TEXT - instalace na iPad
+
+Safari neumí spustit aplikaci přímo ze složky v Souborech. Soubory proto
+musí jednou projít přes webovou adresu https://. Potom už internet není potřeba.
+
+1. Nahrajte všechny soubory z této složky na webhosting. Zdarma to umí
+   například GitHub Pages:
+   a) na github.com založte veřejný repozitář,
+   b) Add file > Upload files, nahrajte všechny soubory, Commit changes,
+   c) Settings > Pages > Deploy from a branch, větev main, složka /(root), Save.
+   Za chvíli tam bude adresa https://VASE-JMENO.github.io/NAZEV-REPOZITARE/
+2. Otevřete adresu v Safari na iPadu.
+3. Sdílet > Přidat na plochu.
+4. Spusťte aplikaci z plochy ještě s internetem a počkejte na hlášku
+   "Připraveno k použití bez internetu."
+
+Přidání na plochu nevynechávejte: data běžných stránek Safari po několika
+dnech nepoužívání maže, a offline kopie by zmizela s nimi.
+
+PDF se nikam neodesílá. Na webu je jen samotná aplikace, ne vaše dokumenty.
+
+Čtení PDF zajišťuje knihovna PDF.js 4.10.38 (Mozilla, licence Apache 2.0).
