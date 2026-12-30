@@ -48,12 +48,13 @@ export function textHtml(b) {
   return `<${b.t}>${lines(b.text)}</${b.t}>`;
 }
 
-export const WIDTH = { s: 320, m: 480, l: 640 };
+// Délka delší strany v bodech, stejně jako Malé, Střední a Velké v Bloggeru.
+export const SIDE = { s: 320, m: 400, l: 640 };
 
 export function postHtml(blocks, photos, title) {
   return blocks.map(b => {
     if (b.t === 'photo') {
-      const p = photos.get(b.id), w = Math.min(WIDTH[b.size], p.w), h = Math.round(p.h * w / p.w);
+      const p = photos.get(b.id), k = Math.min(1, SIDE[b.size] / Math.max(p.w, p.h)), w = Math.round(p.w * k), h = Math.round(p.h * k);
       return `<div class="separator" style="clear: both; text-align: center; margin: 1em 0;"><a href="${esc(p.url)}"><img src="${esc(p.url)}" alt="${esc(title)}" width="${w}" height="${h}" border="0" style="max-width: 100%; height: auto;" /></a></div>`;
     }
     const html = textHtml(b);
