@@ -1,0 +1,53 @@
+:root{--ink:#1c2420;--dim:#59645e;--rule:#cfd6d2;--desk:#e9eeeb;--paper:#fff;--accent:#1f5c43;--focus:#0a6cff}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--desk);color:var(--ink);font:19px/1.6 "Segoe UI",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;padding:0 18px;border:1.5px solid var(--rule);border-radius:10px;background:var(--paper);cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.main:hover{background:#174735}
+button.link{border:0;background:none;padding:0 6px;text-decoration:underline;color:var(--accent);min-height:44px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--desk);border-bottom:1.5px solid var(--rule);padding:12px 20px}
+.row{max-width:1120px;margin:auto;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.b{font-weight:700}.b.big{font-size:21px}
+.tools [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+main{position:relative;flex:1;width:min(820px,calc(100% - 32px));margin:24px auto;background:var(--paper);border-radius:6px;padding:40px clamp(20px,6vw,60px) 80px;display:flex;flex-direction:column}
+.hint{margin:0 0 24px;padding:8px 16px;background:#fdf1dc;border-radius:8px;font-size:17px}
+#title{border:0;border-bottom:1.5px solid var(--rule);padding:4px 0 12px;font-size:34px;font-weight:700;line-height:1.2;width:100%;background:none;border-radius:0}
+#title:focus{outline:0;border-color:var(--accent)}
+#title::placeholder{color:#7b8680}
+#editor{flex:1;outline:0;padding-top:20px;min-height:46vh;overflow-wrap:anywhere}
+#editor p{margin:0 0 .8em}
+#editor h2{font-size:28px;line-height:1.25;margin:1em 0 .5em;font-weight:700}
+#editor h3{font-size:22px;line-height:1.3;margin:1em 0 .4em;font-weight:700}
+#editor ul,#editor ol{margin:0 0 .8em;padding-left:1.6em}
+#empty{position:absolute;pointer-events:none;margin:0;color:var(--dim)}
+figure{margin:12px 0;text-align:center;user-select:none}
+figure img{display:block;margin:0 auto;max-width:100%;height:auto;cursor:grab;border-radius:2px}
+figure[data-size=s] img{width:320px}figure[data-size=m] img{width:480px}figure[data-size=l] img{width:640px}
+figure div{display:inline-flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
+figure button{min-height:44px;padding:0 13px;font-size:16px}
+figure [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+#line{position:fixed;height:6px;border-radius:3px;background:#e08a1e;z-index:4;pointer-events:none}
+footer{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:center;padding:0 20px 20px;font-size:16px;color:var(--dim)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:10px;padding:10px 20px;display:flex;gap:16px;align-items:center;z-index:9;max-width:92vw}
+#toast button{background:none;color:#fff;border-color:#fff}
+dialog{border:0;border-radius:14px;padding:28px;width:min(620px,94vw);color:var(--ink);background:var(--paper)}
+dialog::backdrop{background:#0b1a13a0}
+dialog h2{margin:0 0 10px;font-size:26px;line-height:1.25}
+dialog p{margin:0 0 16px;white-space:pre-line}
+dialog label{display:block;font-weight:600;margin-bottom:14px}
+dialog input{display:block;width:100%;height:48px;border:1.5px solid #8b9690;border-radius:8px;padding:0 12px;font-weight:400}
+.small{font-size:16px;color:var(--dim)}
+progress{width:100%;accent-color:var(--accent)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:8px}
+a{color:var(--accent)}
+.guide{display:block;background:var(--paper)}
+.guide main{display:block;background:none;margin-top:0}
+.guide h1{line-height:1.2}.guide h2{margin-top:2em}.guide li{margin-bottom:.6em}
+.guide code{background:var(--desk);padding:2px 6px;border-radius:4px;overflow-wrap:anywhere}
+@media print{.guide{font-size:12pt}}

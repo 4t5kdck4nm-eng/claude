@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8"><title>Návod: propojení s blogem</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"></head>
+<body class="guide"><main>
+<h1>Jednorázové propojení s blogem</h1>
+<p>Nastavení se dělá jednou na počítači, kde se bude psát. Zabere asi půl hodiny. Google a GitHub občas přejmenují tlačítka, názvy na obrazovce se proto mohou mírně lišit.</p>
+
+<h2>1. Úložiště na fotky (GitHub)</h2>
+<ol>
+<li>Přihlaste se na <a href="https://github.com/new" target="_blank" rel="noopener">github.com/new</a> účtem <code>4t5kdck4nm-eng</code>.</li>
+<li>Do <b>Repository name</b> napište <code>blog-fotky</code>, zvolte <b>Public</b> a zapněte <b>Add README</b>. Potvrďte <b>Create repository</b>.</li>
+<li>V novém repozitáři otevřete <b>Settings → Pages</b>. U <b>Branch</b> vyberte <code>main</code>, složku <code>/ (root)</code> a klikněte na <b>Save</b>.</li>
+</ol>
+<p><b>Pozor:</b> fotky v tomto úložišti jsou veřejné hned po odeslání, i když je článek na blogu teprve koncept. Fotky z úložiště nemažte, zmizely by i z článků.</p>
+
+<h2>2. Klíč k úložišti (GitHub)</h2>
+<ol>
+<li>Otevřete <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">vytvoření klíče</a> (Fine-grained personal access token).</li>
+<li><b>Token name:</b> <code>psani-na-blog</code>. <b>Expiration:</b> nejdelší nabízená doba. Po vypršení je potřeba klíč vytvořit znovu.</li>
+<li><b>Repository access:</b> zvolte <b>Only select repositories</b> a vyberte jen <code>blog-fotky</code>.</li>
+<li><b>Permissions:</b> přidejte <b>Contents</b> a nastavte <b>Read and write</b>. Nic dalšího.</li>
+<li>Klikněte na <b>Generate token</b> a klíč začínající <code>github_pat_</code> zkopírujte. GitHub ho ukáže jen jednou. Nikomu ho neposílejte.</li>
+</ol>
+
+<h2>3. Povolení pro Blogger (Google)</h2>
+<p>Přihlaste se účtem Google, kterým spravujete blog.</p>
+<ol>
+<li>Na <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">console.cloud.google.com</a> vytvořte projekt s názvem <code>Psaní na blog</code> a nahoře ho vyberte. Platební karta není potřeba.</li>
+<li>Otevřete <a href="https://console.cloud.google.com/apis/library/blogger.googleapis.com" target="_blank" rel="noopener">Blogger API</a> a klikněte na <b>Povolit (Enable)</b>.</li>
+<li>Otevřete <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform</a> a klikněte na <b>Začít (Get started)</b>. Název aplikace <code>Psaní na blog</code>, váš e-mail, publikum <b>Externí (External)</b>.</li>
+<li>V části <b>Publikum (Audience)</b> klikněte na <b>Publikovat aplikaci (Publish app)</b>. Ověření u Googlu nežádejte, pro vlastní použití není nutné.</li>
+<li>V části <b>Klienti (Clients)</b> vytvořte klienta typu <b>Webová aplikace (Web application)</b>. Do <b>Autorizované zdroje JavaScriptu (Authorized JavaScript origins)</b> přidejte přesně:<br><code>https://4t5kdck4nm-eng.github.io</code><br>Přesměrovací adresy nechte prázdné.</li>
+<li>Zkopírujte <b>Client ID</b>, které končí na <code>.apps.googleusercontent.com</code>. Client secret není potřeba.</li>
+</ol>
+
+<h2>4. Vyplnění a zkouška</h2>
+<ol>
+<li>V aplikaci klikněte dole na <b>Nastavení</b>, vložte Client ID a klíč <code>github_pat_…</code>.</li>
+<li>Klikněte na <b>Uložit a odeslat zkušební koncept</b> a přihlaste se účtem, kterým spravujete blog.</li>
+<li>Při prvním přihlášení Google upozorní, že aplikaci neověřil. Je to vaše vlastní aplikace: zvolte <b>Rozšířené (Advanced)</b>, pak <b>Přejít na aplikaci</b> a povolte správu Bloggeru.</li>
+<li>Otevřete koncept v Bloggeru a zkontrolujte, že jsou vidět dva barevné obrázky. Pak ho můžete smazat.</li>
+</ol>
+
+<h2>Běžné psaní</h2>
+<ol>
+<li>Nahoru napište název článku a pod něj text, nebo ho vložte z Google Dokumentů.</li>
+<li>Fotky přetáhněte ze složky na místo, kde mají být. Oranžová čára ukáže kam. Jde to i přes <b>Kopírovat</b> u fotky a <b>Vložit</b> pravým tlačítkem v článku.</li>
+<li>Klikněte na <b>Odeslat na blog</b>. V Bloggeru článek zkontrolujte a zveřejněte.</li>
+</ol>
+<p><a href="./">Zpět k psaní</a></p>
+</main></body></html>
