@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Odolnost portfolia</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0f6b72">
+<style>
+/* Layout: one column of work panels, summary first, inputs, then result, chart, table. */
+:root{
+  --bg:#eef1f0; --panel:#fbfcfb; --ink:#16282b; --muted:#5d7074; --line:#d3dbd9;
+  --accent:#0f6b72; --accent-ink:#ffffff; --safe:#2f7f8a; --risky:#c9822b;
+  --warn:#b3362b; --warn-bg:#f8e4e1; --ok:#2c7a4b; --chip:#e3eae8; --band:rgba(179,54,43,.10);
+  --font: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --display: "Avenir Next Condensed", "Avenir Next", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1a1c; --panel:#17262a; --ink:#e4eeed; --muted:#93a8ab; --line:#2c4045;
+    --accent:#4fb8c0; --accent-ink:#06292c; --safe:#4aa3ae; --risky:#e0a04e;
+    --warn:#f08a7e; --warn-bg:#3a1f1c; --ok:#6fcf97; --chip:#22363a; --band:rgba(240,138,126,.13);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1a1c; --panel:#17262a; --ink:#e4eeed; --muted:#93a8ab; --line:#2c4045;
+  --accent:#4fb8c0; --accent-ink:#06292c; --safe:#4aa3ae; --risky:#e0a04e;
+  --warn:#f08a7e; --warn-bg:#3a1f1c; --ok:#6fcf97; --chip:#22363a; --band:rgba(240,138,126,.13);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);font-variant-numeric:tabular-nums}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px;display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+h1{font:700 30px/1.1 var(--display);letter-spacing:.01em;margin:0;text-wrap:balance}
+header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+h2{font:700 19px/1.2 var(--display);margin:0;letter-spacing:.02em}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.panel-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.hint{color:var(--muted);font-size:13.5px;margin:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tile small{display:block;color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.06em}
+.tile b{display:block;font:700 24px/1.25 var(--display);margin-top:2px}
+.tile.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tile.main small{color:inherit;opacity:.85}
+.tile span{font-size:13px;color:var(--muted)} .tile.main span{color:inherit;opacity:.85}
+button{font:600 15px var(--font);color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:9px 14px;cursor:pointer;min-height:40px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.icon{padding:0;width:40px;color:var(--warn)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.item{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:10px;border-left:5px solid var(--safe)}
+.item.risky{border-left-color:var(--risky)}
+.item.off>.row>.fld,.item .sub.off .fld{opacity:.45}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.sub{display:flex;flex-direction:column;gap:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.phn{flex:0 0 58px;align-self:center;font-size:13px;color:var(--muted);font-weight:600}
+.fld{display:flex;flex-direction:column;gap:3px;flex:1 1 120px;min-width:0}
+.fld.w2{flex:2 1 180px}.fld.s{flex:0 1 96px}
+.fld label,.lab{font-size:12.5px;color:var(--muted)}
+input[type=text],select{font:inherit;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:8px 10px;width:100%;min-height:40px}
+input.num{text-align:right}
+.sw{display:inline-flex;align-items:center;gap:8px;min-height:40px;font-size:14px;cursor:pointer;flex:0 0 auto}
+.sw input{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;margin:0;cursor:pointer;flex:0 0 auto;transition:background .15s}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--panel);transition:left .15s}
+.sw input:checked{background:var(--accent)}.sw input:checked::after{left:21px}
+@media (prefers-reduced-motion:reduce){.sw input,.sw input::after{transition:none}}
+.share{font-size:13px;color:var(--muted);min-width:64px;text-align:right;align-self:center}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{text-align:left;padding:10px 12px;font-weight:500;line-height:1.3}
+.seg button b{display:block}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+@media (max-width:520px){.seg{grid-template-columns:1fr}}
+.result{font:700 26px/1.25 var(--display);margin:0;text-wrap:balance}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.stats div{border-top:2px solid var(--line);padding-top:6px}
+.stats small{display:block;color:var(--muted);font-size:12.5px}
+.stats b{font-size:17px}
+.notes{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.notes li{padding:8px 10px;border-radius:7px;background:var(--chip)}
+.notes li.warn{background:var(--warn-bg);color:var(--warn);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}
+.legend i.ln{height:0;border-top:2px dashed var(--muted);vertical-align:middle}
+.legend i.tg{height:0;border-top:2px solid var(--ok);vertical-align:middle}
+#chartWrap{position:relative;width:100%}
+canvas{display:block;width:100%;touch-action:pan-y}
+#readout{font-size:14px;min-height:22px;margin:0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:860px;font-size:14px}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12.5px;color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--panel)}
+th:first-child,td:first-child{text-align:left}
+td:last-child,th:last-child{text-align:left;white-space:normal;min-width:190px}
+tr.yr{cursor:pointer}tr.yr td:first-child{font-weight:700}
+tr.mo td{color:var(--muted);font-size:13px;background:var(--bg)}
+tr.acc td:first-child{box-shadow:inset 3px 0 0 var(--line)}
+.chip{display:inline-block;font-size:12px;padding:2px 7px;border-radius:10px;background:var(--chip);margin:1px 3px 1px 0}
+.chip.w{background:var(--warn-bg);color:var(--warn);font-weight:600}
+.exp{display:inline-block;width:18px;color:var(--accent)}
+details summary{cursor:pointer;font-weight:600}
+textarea{width:100%;min-height:110px;font:13px ui-monospace,Menlo,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:8px;margin-top:10px}
+.sum{display:flex;flex-direction:column;font-size:14.5px}
+.sum div{display:flex;gap:10px;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}
+.sum div.off{opacity:.45}
+.sum i{font-style:normal;color:var(--muted)}
+#msg{font-size:14px;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1>Odolnost portfolia</h1>
+    <p>Jak dlouho a jak vysokou rentu portfolio unese, včetně poklesů trhu a časového testu.</p>
+  </div>
+  <button type="button" data-act="reset">Obnovit výchozí hodnoty</button>
+</header>
+
+<section class="tiles" aria-label="Souhrn">
+  <div class="tile"><small>Portfolio celkem</small><b id="tTotal"></b><span id="tCount"></span></div>
+  <div class="tile"><small>Průměrné zhodnocení</small><b id="tRate"></b><span>vážený průměr p.a.</span></div>
+  <div class="tile"><small>Riziková část</small><b id="tRisk"></b><span id="tRiskAmt"></span></div>
+  <div class="tile main"><small id="tMainLab"></small><b id="tMain"></b><span id="tMainSub"></span></div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Položky portfolia</h2><div class="row"><button type="button" data-act="addItem" id="addItemBtn">+ Přidat položku</button><button type="button" class="primary" data-act="fold" data-v="fold" id="foldBtn" aria-controls="items"></button></div></div>
+  <div id="itemsSum" class="sum"></div>
+  <p class="hint" id="itemsHint">Vypínačem vlevo položku nebo její budoucí vklady vyřadíte z výpočtu. Roky u vkladů se počítají ode dneška (0 = hned). Vklady mohou mít více fází, které na sebe navazují: fáze nezačne dřív, než skončí předchozí, jinak nástroj její začátek posune. Každý vklad lze vybrat nejdřív po 3 letech.</p>
+  <div id="items" style="display:flex;flex-direction:column;gap:10px"></div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Čerpání renty</h2><button type="button" class="primary" data-act="fold" data-v="foldRent" id="foldRentBtn" aria-controls="rentBody"></button></div>
+  <div id="rentSum" class="sum"></div>
+  <div id="rentBody" style="display:flex;flex-direction:column;gap:14px">
+  <div class="seg">
+    <button type="button" data-act="sc" data-v="1" id="sc1"><b>1. Znám rentu</b>Vypočítat, jak dlouho ji lze čerpat</button>
+    <button type="button" data-act="sc" data-v="2" id="sc2"><b>2. Znám dobu</b>Vypočítat, jak vysoká může renta být</button>
+  </div>
+  <div class="row">
+    <div class="fld" id="fRent"><label for="f-rent">Měsíční renta (Kč)</label><input class="num" type="text" inputmode="decimal" id="f-rent" data-k="rent" data-t="money"></div>
+    <div class="fld" id="fYears"><label for="f-years">Doba čerpání (roky)</label><input class="num" type="text" inputmode="decimal" id="f-years" data-k="years" data-t="num"></div>
+    <div class="fld"><label for="f-startYear">Začátek čerpání (za kolik let)</label><input class="num" type="text" inputmode="decimal" id="f-startYear" data-k="startYear" data-t="num"></div>
+    <div class="fld"><label for="f-target">Zůstatek na konci (Kč)</label><input class="num" type="text" inputmode="decimal" id="f-target" data-k="target" data-t="money"></div>
+  </div>
+  <div class="row">
+    <label class="sw"><input type="checkbox" id="f-inflOn" data-k="inflOn" data-t="bool">Zvyšovat rentu o inflaci</label>
+    <div class="fld s"><label for="f-infl">Inflace % p.a.</label><input class="num" type="text" inputmode="decimal" id="f-infl" data-k="infl" data-t="num"></div>
+    <label class="sw"><input type="checkbox" id="f-inflFromToday" data-k="inflFromToday" data-t="bool">Renta je v dnešních cenách (zvyšovat už před začátkem čerpání)</label>
+  </div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Poklesy rizikové části</h2><div class="row"><button type="button" data-act="addCrash" id="addCrashBtn">+ Přidat pokles</button><button type="button" class="primary" data-act="fold" data-v="foldCrash" id="foldCrashBtn" aria-controls="crashes"></button></div></div>
+  <div id="crashSum" class="sum"></div>
+  <p class="hint" id="crashHint">Pokles zasáhne jen rizikové položky: v zadaném roce jednorázově klesnou a pak se po zadanou dobu vracejí na úroveň před poklesem. Během poklesu a zotavení se renta čerpá z nerizikové části; z rizikové až když neriziková nestačí.</p>
+  <div id="crashes" style="display:flex;flex-direction:column;gap:10px"></div>
+</section>
+
+<section class="panel">
+  <h2>Výsledek</h2>
+  <p class="result" id="rHead"></p>
+  <div class="stats" id="rStats"></div>
+  <ul class="notes" id="rNotes"></ul>
+</section>
+
+<section class="panel">
+  <h2>Vývoj portfolia a renty</h2>
+  <div class="legend">
+    <span><i style="background:var(--safe)"></i>Neriziková část</span>
+    <span><i style="background:var(--risky)"></i>Riziková část</span>
+    <span><i class="ln"></i>Portfolio bez poklesů</span>
+    <span><i class="tg"></i>Cílový zůstatek</span>
+    <span><i style="background:var(--band);border:1px solid var(--warn)"></i>Pokles a zotavení</span>
+  </div>
+  <div id="chartWrap"><canvas id="chart" height="430" aria-label="Graf vývoje portfolia a vyplacené renty"></canvas></div>
+  <p id="readout"></p>
+</section>
+
+<section class="panel">
+  <h2>Rozpis po letech</h2>
+  <p class="hint">Klepnutím na rok zobrazíte jednotlivé měsíce.</p>
+  <div class="tablewrap"><table id="tbl"></table></div>
+</section>
+
+<section class="panel">
+  <details>
+    <summary>Záloha a přenos nastavení</summary>
+    <p class="hint" style="margin-top:8px">Nastavení se ukládá v tomto prohlížeči. Pro zálohu nebo přenos ho uložte do souboru .json a v jiné verzi nebo na jiném zařízení ho ze souboru načtěte.</p>
+    <div class="row" style="margin-top:10px;align-items:center">
+      <button type="button" class="primary" data-act="export">Exportovat do souboru</button>
+      <button type="button" data-act="pick">Importovat ze souboru</button>
+      <input type="file" id="file" accept=".json,application/json,.txt,.md" hidden>
+    </div>
+    <p id="msg" style="margin:10px 0 0" role="status"></p>
+    <p class="hint" style="margin-top:14px">Náhradní způsob: zkopírujte text níže, nebo sem vložte dříve zkopírovaný text a načtěte ho.</p>
+    <textarea id="json" aria-label="Nastavení jako text"></textarea>
+    <div class="row" style="margin-top:8px;align-items:center">
+      <button type="button" data-act="copy">Zkopírovat</button>
+      <button type="button" data-act="load">Načíst z textu</button>
+    </div>
+  </details>
+  <p class="hint">Model je zjednodušený: stálé průměrné zhodnocení, výběry po 3 letech bez daně, bez poplatků a bez zákonných limitů osvobození. Slouží k porovnání variant, ne jako daňové nebo investiční doporučení.</p>
+</section>
+</main>
+
+<script id="engine">
+/* Pure calculation engine, no DOM. Monthly steps. */
+var H_MONTHS = 1200, TEST_MONTHS = 36;
+
+function simulate(cfg, rent, opts){
+  var startM = Math.round(cfg.startYear*12);
+  var endM = Math.min(H_MONTHS, startM + opts.drawMonths);
+  var items = cfg.items.filter(function(i){return i.on;}).map(function(i){
+    return {risky:!!i.risky, g:Math.pow(1+i.rate/100,1/12), free:Math.max(0,i.amount), locked:[],
+            dep:(i.dep&&i.dep.on&&i.dep.phases)?i.dep.phases:null};
+  });
+  var crashes = !opts.crashes ? [] : cfg.crashes.filter(function(c){return c.on&&c.drop>0;}).map(function(c){
+    return {s:Math.round(c.year*12), d:Math.min(c.drop,95)/100, r:Math.round(c.rec*12)};
+  }).sort(function(a,b){return a.s-b.s;});
+  var infl = cfg.inflOn ? cfg.infl/100 : 0;
+  var rows = [], depleted = false;
+
+  function take(risky, need){
+    var avail = 0, i;
+    for(i=0;i<items.length;i++) if(risky===null||items[i].risky===risky) avail += items[i].free;
+    if(avail<=0) return 0;
+    var t = Math.min(need, avail), k = t/avail;
+    for(i=0;i<items.length;i++) if(risky===null||items[i].risky===risky) items[i].free -= items[i].free*k;
+    return t;
+  }
+
+  for(var m=0;m<endM;m++){
+    var cr=null, i, j, it;
+    for(i=0;i<crashes.length;i++) if(m>=crashes[i].s && m<=crashes[i].s+crashes[i].r) cr=crashes[i];
+    var dep=0;
+    for(i=0;i<items.length;i++){
+      it=items[i];
+      for(var q=0; it.dep && q<it.dep.length; q++){
+        var d=it.dep[q]; if(!(d.amount>0)) continue;
+        var f=Math.round(d.from*12);
+        var hit = d.type==='once' ? m===f : (m>=f && m<Math.round(d.to*12));
+        if(hit){ it.locked.push({v:d.amount,u:m+TEST_MONTHS}); dep+=d.amount; }
+      }
+      while(it.locked.length && it.locked[0].u<=m) it.free += it.locked.shift().v;
+    }
+    var due=0, paid=0, short=0, fromRisky=false;
+    if(m>=startM){
+      var k=Math.floor((m-(cfg.inflFromToday?0:startM))/12);
+      due = rent*Math.pow(1+infl,k);
+      var total=0;
+      for(i=0;i<items.length;i++){ total+=items[i].free; for(j=0;j<items[i].locked.length;j++) total+=items[i].locked[j].v; }
+      if(total < due-0.005){ depleted=true; break; }
+      var need=due;
+      if(cr){
+        need -= take(false, need);
+        if(need>0.005){ var t=take(true, need); if(t>0){ fromRisky=true; need-=t; } }
+      } else need -= take(null, need);
+      if(need<0.005) need=0;
+      paid=due-need; short=need;
+    }
+    var val=0, risky=0, locked=0;
+    for(i=0;i<items.length;i++){
+      it=items[i]; var g=it.g;
+      if(it.risky && cr) g = (m===cr.s) ? 1-cr.d : Math.pow(1/(1-cr.d), 1/cr.r);
+      it.free*=g; var v=it.free;
+      for(j=0;j<it.locked.length;j++){ it.locked[j].v*=g; v+=it.locked[j].v; locked+=it.locked[j].v; }
+      val+=v; if(it.risky) risky+=v;
+    }
+    rows.push({m:m, dep:dep, due:due, paid:paid, short:short, fromRisky:fromRisky,
+               phase: cr ? (m===cr.s?'drop':'rec') : '', drop: cr&&m===cr.s ? cr.d : 0,
+               val:val, risky:risky, safe:val-risky, locked:locked});
+  }
+  return {rows:rows, depleted:depleted};
+}
+
+function solve(cfg, withCrashes){
+  var startM = Math.round(cfg.startYear*12), target = cfg.target, o;
+  if(cfg.scenario===1){
+    var rent = Math.max(0,cfg.rent);
+    var s = simulate(cfg, rent, {drawMonths:H_MONTHS, crashes:withCrashes});
+    var last=-1;
+    for(var i=startM;i<s.rows.length;i++) if(s.rows[i].val>=target) last=i;
+    var n = (rent>0 && last>=0) ? last-startM+1 : 0;
+    o = {ok:n>0, rent:rent, n:n, rows:s.rows.slice(0,startM+n), capped: n>0 && startM+n>=H_MONTHS};
+    return o;
+  }
+  var N = Math.max(0, Math.min(Math.round(cfg.years*12), H_MONTHS-startM));
+  function run(r){ return simulate(cfg, r, {drawMonths:N, crashes:withCrashes}); }
+  function feas(r){
+    var s=run(r); if(s.depleted||!s.rows.length) return false;
+    for(var i=startM;i<s.rows.length;i++) if(s.rows[i].short>0) return false;
+    return s.rows[s.rows.length-1].val >= target;
+  }
+  if(N<1 || !feas(0)) return {ok:false, rent:0, n:N, rows:run(0).rows, capped:false};
+  var lo=0, hi=1000, c=0;
+  while(feas(hi) && c++<50){ lo=hi; hi*=2; }
+  for(c=0;c<50;c++){ var mid=(lo+hi)/2; if(feas(mid)) lo=mid; else hi=mid; }
+  return {ok:true, rent:lo, n:N, rows:run(lo).rows, capped:false};
+}
+if(typeof module!=='undefined') module.exports={simulate:simulate, solve:solve};
+</script>
+
+<script>
+(function(){
+var KEY='odolnost-portfolia-v1';
+var DEF={v:1,items:[
+  {name:'ETF (akcie)',amount:42000,rate:7,risky:true,on:true,dep:{on:false,phases:[{amount:5000,type:'monthly',from:0,to:10}]}},
+  {name:'Dluhopisy',amount:43000,rate:4,risky:false,on:true,dep:{on:false,phases:[{amount:100000,type:'once',from:2,to:2}]}},
+  {name:'Spořicí účty',amount:15000,rate:3,risky:false,on:true,dep:{on:false,phases:[{amount:2000,type:'monthly',from:0,to:5}]}}],
+  scenario:1,rent:600,years:20,startYear:0,target:10000,inflOn:true,infl:2.5,inflFromToday:false,
+  crashes:[{on:true,year:3,drop:35,rec:4},{on:true,year:12,drop:25,rec:3}]};
+var S, expanded={}, last=null, cursor=-1;
+var $=function(id){return document.getElementById(id);};
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function migrate(o){ o.items.forEach(function(it){ var d=it.dep||(it.dep={on:false});
+  if(!d.phases){ d.phases=[{amount:d.amount||0,type:d.type||'monthly',from:d.from||0,to:d.to||0}]; delete d.amount; delete d.type; delete d.from; delete d.to; }
+  if(!d.phases.length) d.phases.push({amount:0,type:'monthly',from:0,to:10}); }); return o; }
+function norm(o){ var ch=false; o.items.forEach(function(it){ var end=0; it.dep.phases.forEach(function(p){
+  if(p.from<end){p.from=end;ch=true;} if(p.type!=='once'&&p.to<p.from){p.to=p.from;ch=true;} end=p.type==='once'?p.from:p.to; }); }); return ch; }
+function load(){ try{var t=localStorage.getItem(KEY); if(t){var o=JSON.parse(t); if(o&&o.items&&o.crashes) return migrate(o);}}catch(e){} return clone(DEF); }
+function save(){ try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){} }
+function num(s){ var n=parseFloat(String(s).replace(/\s/g,'').replace(',','.')); return isFinite(n)?n:0; }
+function fN(n,d){ return n.toLocaleString('cs-CZ',{minimumFractionDigits:d||0,maximumFractionDigits:d||0}); }
+function kc(n){ return fN(Math.round(n))+' Kč'; }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function dur(m){
+  var y=Math.floor(m/12), r=m%12, a=[];
+  if(y) a.push(y+' '+(y===1?'rok':y<5?'roky':'let'));
+  if(r||!y) a.push(r+' '+(r===1?'měsíc':(r>1&&r<5)?'měsíce':'měsíců'));
+  return a.join(' ');
+}
+function getP(k){ return k.split('.').reduce(function(o,p){return o[p];},S); }
+function setP(k,v){ var a=k.split('.'), o=S; for(var i=0;i<a.length-1;i++) o=o[a[i]]; o[a[a.length-1]]=v; }
+
+function fld(k,label,t,cls){
+  var id='f-'+k.replace(/\./g,'-'), v=getP(k);
+  var val = t==='money'?fN(v): t==='num'?String(v).replace('.',','): v;
+  return '<div class="fld '+(cls||'')+'"><label for="'+id+'">'+label+'</label><input '+(t==='text'?'':'class="num" inputmode="decimal" ')+
+    'type="text" id="'+id+'" data-k="'+k+'" data-t="'+t+'" value="'+esc(val)+'"></div>';
+}
+function sw(k,label){ var id='f-'+k.replace(/\./g,'-'); return '<label class="sw"><input type="checkbox" id="'+id+'" data-k="'+k+'" data-t="bool"'+(getP(k)?' checked':'')+'>'+label+'</label>'; }
+function sel(k,label,opts,cls){
+  var id='f-'+k.replace(/\./g,'-'), v=String(getP(k));
+  return '<div class="fld '+(cls||'')+'"><label for="'+id+'">'+label+'</label><select id="'+id+'" data-k="'+k+'" data-t="sel" data-re="1">'+
+    opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===v?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>';
+}
+function renderForm(){
+  $('items').innerHTML = S.items.map(function(it,i){
+    var p='items.'+i+'.';
+    return '<div class="item" id="item-'+i+'"><div class="row">'+sw(p+'on','<span class="lab">Zapnuto</span>')+
+      fld(p+'name','Název','text','w2')+fld(p+'amount','Částka (Kč)','money')+fld(p+'rate','Zhodnocení % p.a.','num','s')+
+      sel(p+'risky','Typ',[['true','Riziková'],['false','Neriziková']])+
+      '<span class="share" id="share-'+i+'"></span><button type="button" class="icon" data-act="delItem" data-v="'+i+'" aria-label="Smazat položku">✕</button></div>'+
+      '<div class="sub" id="dep-'+i+'"><div class="row" style="align-items:center;justify-content:space-between">'+sw(p+'dep.on','<span class="lab">Budoucí vklady</span>')+
+      '<button type="button" data-act="addPhase" data-v="'+i+'">+ Přidat fázi vkladů</button></div>'+
+      it.dep.phases.map(function(ph,j){ var q=p+'dep.phases.'+j+'.', once=ph.type==='once';
+        return '<div class="row"><span class="phn">Fáze '+(j+1)+'</span>'+fld(q+'amount',once?'Vklad (Kč)':'Vklad měsíčně (Kč)','money')+
+        sel(q+'type','Druh vkladu',[['monthly','Pravidelný měsíční'],['once','Jednorázový']])+
+        fld(q+'from',once?'V roce':'Od roku','num','s')+(once?'':fld(q+'to','Do roku','num','s'))+
+        (it.dep.phases.length>1?'<button type="button" class="icon" data-act="delPhase" data-v="'+i+'.'+j+'" aria-label="Smazat fázi">✕</button>':'')+'</div>'; }).join('')+'</div></div>';
+  }).join('') || '<p class="hint">Žádná položka. Přidejte první.</p>';
+  $('crashes').innerHTML = S.crashes.map(function(c,i){
+    var p='crashes.'+i+'.';
+    return '<div class="item risky" id="crash-'+i+'"><div class="row">'+sw(p+'on','<span class="lab">Zapnuto</span>')+
+      fld(p+'year','Začátek (za kolik let)','num')+fld(p+'drop','Pokles (%)','num')+fld(p+'rec','Zotavení (roky)','num')+
+      '<button type="button" class="icon" data-act="delCrash" data-v="'+i+'" aria-label="Smazat pokles">✕</button></div></div>';
+  }).join('') || '<p class="hint">Žádný pokles. Portfolio roste rovnoměrně.</p>';
+}
+function syncStatic(){
+  ['rent','target'].forEach(function(k){$('f-'+k).value=fN(S[k]);});
+  ['years','startYear','infl'].forEach(function(k){$('f-'+k).value=String(S[k]).replace('.',',');});
+  $('f-inflOn').checked=S.inflOn; $('f-inflFromToday').checked=S.inflFromToday;
+}
+
+function update(){
+  var on=S.items.filter(function(i){return i.on;});
+  var tot=on.reduce(function(a,i){return a+i.amount;},0);
+  var wr=tot?on.reduce(function(a,i){return a+i.amount*i.rate;},0)/tot:0;
+  var rk=on.reduce(function(a,i){return a+(i.risky?i.amount:0);},0);
+  $('tTotal').textContent=kc(tot); $('tCount').textContent=on.length+' z '+S.items.length+' položek zapnuto';
+  $('tRate').textContent=fN(wr,2)+' %'; $('tRisk').textContent=fN(tot?rk/tot*100:0,1)+' %'; $('tRiskAmt').textContent=kc(rk);
+  S.items.forEach(function(it,i){
+    $('share-'+i).textContent = it.on&&tot ? fN(it.amount/tot*100,1)+' %' : '—';
+    $('item-'+i).className='item'+(it.risky?' risky':'')+(it.on?'':' off');
+    $('dep-'+i).className='sub'+(it.dep.on?'':' off');
+  });
+  var fold=!!S.fold;
+  $('items').style.display=fold?'none':'flex'; $('itemsHint').style.display=$('addItemBtn').style.display=fold?'none':'';
+  $('itemsSum').style.display=fold?'flex':'none'; $('foldBtn').textContent=fold?'Rozbalit a upravit':'Sbalit'; $('foldBtn').setAttribute('aria-expanded',!fold);
+  $('itemsSum').innerHTML=S.items.map(function(it){ var d=!it.dep.on?'':it.dep.phases.filter(function(p){return p.amount>0;}).map(function(p){ return ' · vklad '+kc(p.amount)+(p.type==='once'?' jednorázově (rok '+fN(p.from,1)+')':' měsíčně (rok '+fN(p.from,1)+'–'+fN(p.to,1)+')'); }).join('');
+    return '<div class="'+(it.on?'':'off')+'"><span><b>'+esc(it.name)+'</b> <i>'+(it.risky?'riziková':'neriziková')+' · '+fN(it.rate,1)+' % p.a.'+d+(it.on?'':' · vypnuto')+'</i></span><b>'+kc(it.amount)+'</b></div>'; }).join('');
+  var fr=!!S.foldRent, fc=!!S.foldCrash;
+  $('rentBody').style.display=fr?'none':'flex'; $('rentSum').style.display=fr?'flex':'none';
+  $('foldRentBtn').textContent=fr?'Rozbalit a upravit':'Sbalit'; $('foldRentBtn').setAttribute('aria-expanded',!fr);
+  var rs=[[S.scenario===1?'Scénář 1: zadaná renta':'Scénář 2: zadaná doba', S.scenario===1?kc(S.rent)+' měsíčně':dur(Math.round(S.years*12))],
+    ['Začátek čerpání', S.startYear>0?'za '+dur(Math.round(S.startYear*12)):'ihned'],['Zůstatek na konci',kc(S.target)],
+    ['Inflace', S.inflOn?fN(S.infl,1)+' % p.a.'+(S.inflFromToday?', renta v dnešních cenách':''):'bez zvyšování']];
+  $('rentSum').innerHTML=rs.map(function(r){return '<div><span>'+r[0]+'</span><b>'+r[1]+'</b></div>';}).join('');
+  $('crashes').style.display=fc?'none':'flex'; $('crashHint').style.display=$('addCrashBtn').style.display=fc?'none':''; $('crashSum').style.display=fc?'flex':'none';
+  $('foldCrashBtn').textContent=fc?'Rozbalit a upravit':'Sbalit'; $('foldCrashBtn').setAttribute('aria-expanded',!fc);
+  $('crashSum').innerHTML=S.crashes.map(function(c){ return '<div class="'+(c.on?'':'off')+'"><span><b>Pokles o '+fN(c.drop,1)+' %</b> <i>za '+dur(Math.round(c.year*12))+' · zotavení '+dur(Math.round(c.rec*12))+(c.on?'':' · vypnuto')+'</i></span></div>'; }).join('')||'<div><span>Žádný pokles</span></div>';
+  S.crashes.forEach(function(c,i){ $('crash-'+i).className='item risky'+(c.on?'':' off'); });
+  $('sc1').setAttribute('aria-pressed',S.scenario===1); $('sc2').setAttribute('aria-pressed',S.scenario===2);
+  $('fRent').style.display=S.scenario===1?'':'none'; $('fYears').style.display=S.scenario===2?'':'none';
+
+  var hasCr = S.crashes.some(function(c){return c.on&&c.drop>0;}) && on.some(function(i){return i.risky;});
+  var C=clone(S); norm(C);
+  var R=solve(C,true), B=hasCr?solve(C,false):null;
+  var base = hasCr ? simulate(C,R.rent,{drawMonths:R.n,crashes:false}).rows : null;
+  var startM=Math.round(S.startYear*12), rows=R.rows, draw=rows.slice(startM);
+  var paid=draw.reduce(function(a,r){return a+r.paid;},0), short=draw.reduce(function(a,r){return a+r.short;},0);
+  var shortN=draw.filter(function(r){return r.short>0;}).length;
+  var end=rows.length?rows[rows.length-1].val:tot;
+  var notes=[], head, mainLab, main, sub;
+  if(S.scenario===1){
+    mainLab='Rentu lze čerpat';
+    if(!R.ok){ head='Rentu '+kc(S.rent)+' měsíčně nelze čerpat tak, aby zbyl zůstatek '+kc(S.target)+'.'; main='0 měsíců'; sub='snižte rentu nebo zůstatek';
+      notes.push(['warn','Portfolio na začátku čerpání nestačí na zadanou rentu a cílový zůstatek zároveň.']); }
+    else if(R.capped){ head='Renta '+kc(R.rent)+' měsíčně vydrží déle než 100 let.'; main='100+ let'; sub='renta je nižší než výnos';
+      notes.push(['warn','Portfolio se zadanou rentou nevyčerpá k cílovému zůstatku. Zvyšte rentu, nebo ve scénáři 2 zadejte dobu a nechte rentu dopočítat.']); }
+    else { head='Rentu '+kc(R.rent)+' měsíčně lze čerpat '+dur(R.n)+'.'; main=dur(R.n); sub='pak zbude '+kc(end); }
+    if(B&&R.ok&&!R.capped) notes.push(['', B.capped?'Bez poklesů by renta vydržela déle než 100 let.':'Bez poklesů by renta vydržela '+dur(B.n)+'. Poklesy ji zkracují o '+dur(Math.max(0,B.n-R.n))+'.']);
+  } else {
+    mainLab='Možná měsíční renta';
+    if(!R.ok){ head='Zůstatek '+kc(S.target)+' není za zadanou dobu dosažitelný ani bez renty.'; main='0 Kč'; sub='snižte zůstatek nebo upravte dobu';
+      notes.push(['warn','Zkontrolujte dobu čerpání a cílový zůstatek. Celkový horizont je nejvýš 100 let.']); }
+    else { head='Po dobu '+dur(R.n)+' lze čerpat '+kc(R.rent)+' měsíčně.'; main=kc(R.rent); sub=S.inflOn?'první výplata, dál roste o inflaci':'po celou dobu stejná';
+      if(end-S.target>Math.max(R.rent,1)) notes.push(['warn','Zůstatek na konci ('+kc(end)+') je vyšší než cíl. Výši renty omezuje časový test: část vkladů ještě nejde vybrat.']); }
+    if(B&&R.ok&&B.ok) notes.push(['','Bez poklesů by renta mohla být '+kc(B.rent)+' měsíčně. Poklesy ji snižují o '+kc(B.rent-R.rent)+' ('+fN(B.rent?(1-R.rent/B.rent)*100:0,1)+' %).']);
+  }
+  if(shortN) notes.push(['warn','V '+shortN+' měsících byla renta zkrácena, celkem o '+kc(short)+', protože vklady ještě nesplnily tříletý časový test.']);
+  if(draw.some(function(r){return r.fromRisky;})) notes.push(['','Během poklesu neriziková část nestačila, renta se čerpala i z rizikové části (viz rozpis).']);
+  if(startM>0&&rows.length>=startM&&startM>0) notes.push(['','Na začátku čerpání (za '+dur(startM)+') bude v portfoliu '+kc(rows[startM-1]?rows[startM-1].val:tot)+'.']);
+  $('tMainLab').textContent=mainLab; $('tMain').textContent=main; $('tMainSub').textContent=sub;
+  $('rHead').textContent=head;
+  var st=[['První měsíční výplata',draw.length?kc(draw[0].due):'—'],['Poslední měsíční výplata',draw.length?kc(draw[draw.length-1].due):'—'],
+          ['Vyplaceno celkem',kc(paid)],['Zůstatek na konci',kc(end)],['Doba čerpání',dur(draw.length)]];
+  $('rStats').innerHTML=st.map(function(s){return '<div><small>'+s[0]+'</small><b>'+s[1]+'</b></div>';}).join('');
+  $('rNotes').innerHTML=notes.map(function(n){return '<li class="'+n[0]+'">'+esc(n[1])+'</li>';}).join('');
+  last={rows:rows, base:base, tot:tot, rk:rk, startM:startM};
+  cursor=-1; draw_(); table(); $('json').value=JSON.stringify(S);
+}
+
+function years(){
+  var out=[], rows=last.rows, prev=last.tot;
+  for(var y=0;y*12<rows.length;y++){
+    var sl=rows.slice(y*12,y*12+12), e=sl[sl.length-1], o={y:y,start:prev,dep:0,paid:0,due:0,short:0,end:e.val,risky:e.risky,locked:e.locked,rows:sl,drop:0,rec:false,fromRisky:false,first:0};
+    sl.forEach(function(r){o.dep+=r.dep;o.paid+=r.paid;o.due+=r.due;o.short+=r.short;if(r.drop)o.drop=r.drop;if(r.phase==='rec')o.rec=true;if(r.fromRisky)o.fromRisky=true;if(!o.first&&r.due)o.first=r.due;});
+    o.gain=o.end-o.start-o.dep+o.paid; prev=e.val; out.push(o);
+  }
+  return out;
+}
+function chips(o){
+  var c='';
+  if(o.drop) c+='<span class="chip w">Pokles −'+fN(o.drop*100)+' %</span>';
+  if(o.rec) c+='<span class="chip">Zotavení</span>';
+  if(o.short>0) c+='<span class="chip w">Zkráceno o '+kc(o.short)+' (časový test)</span>';
+  if(o.fromRisky) c+='<span class="chip">Čerpáno i z rizikové</span>';
+  return c;
+}
+function table(){
+  var h='<thead><tr><th>Rok</th><th>Stav na začátku</th><th>Vklady</th><th>Zhodnocení</th><th>Renta měsíčně</th><th>Vyplaceno</th><th>Stav na konci</th><th>z toho rizikové</th><th>V časovém testu</th><th>Poznámka</th></tr></thead><tbody>';
+  years().forEach(function(o){
+    var acc=(o.y+1)*12<=last.startM;
+    h+='<tr class="yr'+(acc?' acc':'')+'" data-act="yr" data-v="'+o.y+'"><td><span class="exp">'+(expanded[o.y]?'▾':'▸')+'</span>'+(o.y+1)+'.</td><td>'+kc(o.start)+'</td><td>'+(o.dep?kc(o.dep):'—')+'</td><td>'+kc(o.gain)+'</td><td>'+(o.first?kc(o.first):'—')+'</td><td>'+(o.paid?kc(o.paid):'—')+'</td><td><b>'+kc(o.end)+'</b></td><td>'+kc(o.risky)+'</td><td>'+(o.locked>0.5?kc(o.locked):'—')+'</td><td>'+(acc?'<span class="chip">Spoření</span>':'')+chips(o)+'</td></tr>';
+    if(expanded[o.y]){ var prev=o.start; o.rows.forEach(function(r){
+      var g=r.val-prev-r.dep+r.paid;
+      h+='<tr class="mo"><td>&nbsp;&nbsp;&nbsp;&nbsp;'+(r.m%12+1)+'. měsíc</td><td>'+kc(prev)+'</td><td>'+(r.dep?kc(r.dep):'—')+'</td><td>'+kc(g)+'</td><td>'+(r.due?kc(r.due):'—')+'</td><td>'+(r.paid?kc(r.paid):'—')+'</td><td>'+kc(r.val)+'</td><td>'+kc(r.risky)+'</td><td>'+(r.locked>0.5?kc(r.locked):'—')+'</td><td>'+chips({drop:r.drop,rec:r.phase==='rec',short:r.short,fromRisky:r.fromRisky})+'</td></tr>';
+      prev=r.val; }); }
+  });
+  $('tbl').innerHTML=h+'</tbody>';
+}
+
+function css(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function nice(max,n){ var raw=max/n, p=Math.pow(10,Math.floor(Math.log10(raw))), f=raw/p; return (f<=1?1:f<=2?2:f<=5?5:10)*p; }
+function short(v){ return v>=1e6?fN(v/1e6,v%1e6?1:0)+' mil.': v>=1e3?fN(v/1e3)+' tis.':fN(v); }
+function draw_(){
+  var cv=$('chart'), W=$('chartWrap').clientWidth, Hh=430, dpr=window.devicePixelRatio||1;
+  if(!W||!last) return;
+  cv.width=W*dpr; cv.height=Hh*dpr; cv.style.height=Hh+'px';
+  var g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,Hh);
+  var rows=last.rows, M=Math.max(rows.length,1), L=62, Rr=14, T=10, mainH=250, barT=312, barH=82, pw=W-L-Rr;
+  var ink=css('--ink'), muted=css('--muted'), line=css('--line');
+  var X=function(m){return L+m/M*pw;};
+  var ymax=Math.max(last.tot,S.target,1); rows.forEach(function(r){if(r.val>ymax)ymax=r.val;});
+  if(last.base) last.base.forEach(function(r){if(r.val>ymax)ymax=r.val;});
+  var step=nice(ymax,5); ymax=Math.ceil(ymax/step)*step;
+  var Y=function(v){return T+mainH-v/ymax*mainH;};
+  g.font='12px '+css('--font'); g.textBaseline='middle';
+  // crash bands
+  g.fillStyle=css('--band');
+  S.crashes.forEach(function(c){ if(!c.on||!(c.drop>0))return; var a=c.year*12,b=a+c.rec*12+1; if(a>=M)return; g.fillRect(X(a),T,X(Math.min(b,M))-X(a),mainH); });
+  // grid
+  g.strokeStyle=line; g.lineWidth=1; g.fillStyle=muted; g.textAlign='right';
+  for(var v=0;v<=ymax+1;v+=step){ g.beginPath(); g.moveTo(L,Y(v)+.5); g.lineTo(W-Rr,Y(v)+.5); g.stroke(); g.fillText(short(v),L-6,Y(v)); }
+  // stacked areas
+  function area(get,lo,color){
+    g.beginPath(); g.moveTo(X(0),Y(lo(-1)));
+    g.lineTo(X(0),Y(get(-1)));
+    for(var i=0;i<rows.length;i++) g.lineTo(X(i+1),Y(get(i)));
+    for(i=rows.length-1;i>=-1;i--) g.lineTo(X(i+1),Y(lo(i)));
+    g.closePath(); g.globalAlpha=.82; g.fillStyle=color; g.fill(); g.globalAlpha=1;
+  }
+  var sf=function(i){return i<0?last.tot-last.rk:rows[i].safe;}, vl=function(i){return i<0?last.tot:rows[i].val;};
+  area(sf,function(){return 0;},css('--safe')); area(vl,sf,css('--risky'));
+  g.strokeStyle=ink; g.lineWidth=1.6; g.beginPath(); g.moveTo(X(0),Y(last.tot)); rows.forEach(function(r,i){g.lineTo(X(i+1),Y(r.val));}); g.stroke();
+  if(rows.length){ g.fillStyle=ink; g.beginPath(); g.arc(X(rows.length),Y(rows[rows.length-1].val),3.5,0,7); g.fill(); }
+  if(last.base){ g.setLineDash([5,4]); g.strokeStyle=muted; g.lineWidth=1.5; g.beginPath(); g.moveTo(X(0),Y(last.tot)); last.base.forEach(function(r,i){g.lineTo(X(i+1),Y(r.val));}); g.stroke(); g.setLineDash([]); }
+  if(S.target>0){ g.strokeStyle=css('--ok'); g.lineWidth=1.5; g.beginPath(); g.moveTo(L,Y(S.target)); g.lineTo(W-Rr,Y(S.target)); g.stroke(); }
+  if(last.startM>0&&last.startM<M){ g.strokeStyle=css('--accent'); g.setLineDash([2,3]); g.beginPath(); g.moveTo(X(last.startM),T); g.lineTo(X(last.startM),T+mainH); g.stroke(); g.setLineDash([]);
+    g.fillStyle=css('--accent'); g.textAlign='left'; g.fillText('začátek renty',X(last.startM)+5,T+8); }
+  // bars: paid per year
+  var ys=years(), bmax=1; ys.forEach(function(o){if(o.due>bmax)bmax=o.due;});
+  var bs=nice(bmax,2); bmax=Math.ceil(bmax/bs)*bs;
+  var BY=function(v){return barT+barH-v/bmax*barH;};
+  g.fillStyle=muted; g.textAlign='left'; g.fillText('Renta vyplacená za rok',L,barT-12);
+  g.textAlign='right'; g.strokeStyle=line; g.lineWidth=1;
+  for(v=0;v<=bmax+1;v+=bs){ g.beginPath(); g.moveTo(L,BY(v)+.5); g.lineTo(W-Rr,BY(v)+.5); g.stroke(); g.fillText(short(v),L-6,BY(v)); }
+  ys.forEach(function(o){ var x0=X(o.y*12)+1, x1=X(Math.min((o.y+1)*12,M))-1, w=Math.max(1,x1-x0);
+    g.fillStyle=css('--accent'); g.fillRect(x0,BY(o.paid),w,BY(0)-BY(o.paid));
+    if(o.short>0){ g.fillStyle=css('--warn'); g.fillRect(x0,BY(o.due),w,BY(o.paid)-BY(o.due)); } });
+  // x axis
+  var Yn=M/12, xs=Yn<=12?1:Yn<=24?2:Yn<=60?5:10; g.fillStyle=muted; g.textAlign='center';
+  for(var y=0;y<=Yn+.001;y+=xs) g.fillText(y+(y===0?' let':''),X(y*12),barT+barH+14);
+  if(cursor>=0&&rows[cursor]){ g.strokeStyle=ink; g.lineWidth=1; g.beginPath(); g.moveTo(X(cursor+1),T); g.lineTo(X(cursor+1),barT+barH); g.stroke(); }
+  var r=rows[cursor>=0?cursor:rows.length-1];
+  $('readout').textContent = r ? ((cursor>=0?'':'Konec: ')+(Math.floor(r.m/12)+1)+'. rok, '+(r.m%12+1)+'. měsíc · portfolio '+kc(r.val)+' · rizikové '+kc(r.risky)+' · nerizikové '+kc(r.safe)+(r.due?' · renta '+kc(r.paid):'')) : '';
+  cv._X0=L; cv._pw=pw; cv._M=M;
+}
+function point(e){ var cv=$('chart'), b=cv.getBoundingClientRect(); var m=Math.round((e.clientX-b.left-cv._X0)/cv._pw*cv._M)-1;
+  cursor=Math.max(0,Math.min(last.rows.length-1,m)); draw_(); }
+$('chart').addEventListener('pointermove',point); $('chart').addEventListener('pointerdown',point);
+$('chart').addEventListener('pointerleave',function(){cursor=-1;draw_();});
+window.addEventListener('resize',draw_);
+try{ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw_);
+  new MutationObserver(draw_).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']}); }catch(e){}
+
+document.addEventListener('input',function(e){
+  var el=e.target, k=el.dataset&&el.dataset.k; if(!k) return;
+  var t=el.dataset.t, v = t==='bool'?el.checked : t==='text'?el.value : t==='sel'?(el.value==='true'?true:el.value==='false'?false:el.value) : Math.max(0,num(el.value));
+  setP(k,v); if(el.dataset.re) renderForm(); save(); update();
+});
+document.addEventListener('change',function(e){ var el=e.target; if(!el.dataset||!el.dataset.k) return;
+  if(el.dataset.t==='money') el.value=fN(num(el.value));
+  if(norm(S)){ S.items.forEach(function(it,i){ it.dep.phases.forEach(function(p,j){ ['from','to'].forEach(function(f){
+    var x=$('f-items-'+i+'-dep-phases-'+j+'-'+f); if(x) x.value=String(p[f]).replace('.',','); }); }); }); save(); update(); }
+});
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-act]'); if(!el) return; var a=el.dataset.act, v=el.dataset.v;
+  if(a==='yr'){ expanded[v]=!expanded[v]; table(); return; }
+  if(a==='copy'){ var t=$('json'); t.select(); try{ navigator.clipboard.writeText(t.value).then(function(){$('msg').textContent='Zkopírováno.';},function(){$('msg').textContent='Text je označený, zkopírujte ho ručně.';}); }catch(x){$('msg').textContent='Text je označený, zkopírujte ho ručně.';} return; }
+  if(a==='pick'){ $('file').value=''; $('file').click(); return; }
+  if(a==='export'){ exportFile(); return; }
+  if(a==='load'){ if(!applyText($('json').value,'Text není platné nastavení. Vložte celý zkopírovaný text.')) return; }
+  if(a==='reset') S=clone(DEF);
+  if(a==='addItem') S.items.push({name:'Nová položka',amount:0,rate:4,risky:false,on:true,dep:{on:false,phases:[{amount:0,type:'monthly',from:0,to:10}]}});
+  if(a==='delItem') S.items.splice(+v,1);
+  if(a==='addPhase'){ var ps=S.items[+v].dep.phases, l=ps[ps.length-1], st=l?(l.type==='once'?l.from:l.to):0; ps.push({amount:l?l.amount:0,type:'monthly',from:st,to:st+5}); S.items[+v].dep.on=true; }
+  if(a==='delPhase'){ var ij=v.split('.'); S.items[+ij[0]].dep.phases.splice(+ij[1],1); }
+  norm(S);
+  if(a==='addCrash') S.crashes.push({on:true,year:8,drop:30,rec:3});
+  if(a==='delCrash') S.crashes.splice(+v,1);
+  if(a==='sc') S.scenario=+v;
+  if(a==='fold') S[v]=!S[v];
+  expanded={}; renderForm(); syncStatic(); save(); update();
+});
+function applyText(t,err){
+  try{ t=String(t); var o=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)); if(!o.items||!o.crashes) throw 0; S=migrate(o); $('msg').textContent='Nastavení načteno.'; return true; }
+  catch(x){ $('msg').textContent=err; return false; }
+}
+function exportFile(){
+  var d=new Date(), name='odolnost-portfolia-'+d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+'.json';
+  var data=JSON.stringify(S,null,2), msg=$('msg');
+  function plain(){ try{ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data],{type:'application/json'})); a.download=name; document.body.appendChild(a); a.click(); a.remove();
+    msg.textContent='Soubor '+name+' předán k uložení. Pokud se neuložil, použijte náhradní způsob níže.'; }catch(x){ msg.textContent='Soubor se nepodařilo uložit. Použijte náhradní způsob níže.'; } }
+  if(window.claude&&window.claude.use){
+    msg.textContent='Připravuji soubor…';
+    window.claude.use('downloads').then(function(dl){ if(!dl){ plain(); return; }
+      return dl.save({filename:name,data:data}).then(function(){ msg.textContent='Soubor '+name+' uložen.'; },
+        function(e){ msg.textContent = e&&e.code==='declined' ? 'Uložení jste zrušil, nic se neuložilo.' : 'Soubor se tady nepodařilo uložit. Použijte náhradní způsob níže.'; }); }, plain);
+  } else plain();
+}
+$('file').addEventListener('change',function(){
+  var f=this.files&&this.files[0]; if(!f) return; var r=new FileReader();
+  r.onload=function(){ if(applyText(r.result,'Soubor '+f.name+' neobsahuje platné nastavení. Vyberte soubor uložený tlačítkem Exportovat.')){ expanded={}; renderForm(); syncStatic(); save(); update(); } };
+  r.onerror=function(){ $('msg').textContent='Soubor se nepodařilo přečíst. Zkuste ho vybrat znovu.'; };
+  r.readAsText(f);
+});
+S=load(); renderForm(); syncStatic(); update();
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0) navigator.serviceWorker.register('sw.js').catch(function(){});
+})();
+</script>
+</body>
+</html>
