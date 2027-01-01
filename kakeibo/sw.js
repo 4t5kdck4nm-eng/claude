@@ -1,5 +1,5 @@
 // Při každé změně souborů zvyšte číslo verze, jinak iPad použije starou kopii.
-const CACHE = 'kakeibo-v1';
+const CACHE = 'kakeibo-v2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(

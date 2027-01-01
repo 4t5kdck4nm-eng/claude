@@ -39,6 +39,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .topin{max-width:1160px;margin:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:8px;font:700 22px/1 ui-serif,Georgia,serif;margin-right:auto}
 .brand i{width:14px;height:14px;border-radius:50%;background:var(--acc);display:block}
+.about{font:600 14px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--acc);min-height:44px;padding:0 6px;margin-left:6px;text-decoration:underline;text-underline-offset:3px}
+.dlg.wide{width:min(720px,100%)}.dlg h3{font-size:18px;margin:18px 0 6px}.dlg ul{margin:6px 0;padding-left:20px}.dlg li{margin:5px 0}.dlg .lead{margin:0 0 4px}
 .seg{display:flex;background:var(--soft);border-radius:12px;padding:3px}
 .seg button{min-height:40px;padding:0 18px;border-radius:9px;font-weight:600;color:var(--mut)}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
@@ -50,7 +52,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .today{min-height:40px;padding:0 14px;border-radius:20px;background:var(--soft);font-weight:600;font-size:14px}
 </style>
 <header class="top"><div class="topin">
-  <div class="brand"><i></i>Kakeibo</div>
+  <div class="brand"><i></i>Kakeibo<button class="about" id="bAbout">O Kakeibo</button></div>
   <div class="seg" role="group" aria-label="Zobrazení">
     <button id="tYear" data-tab="year">Rok</button><button id="tMonth" data-tab="month">Měsíc</button><button id="tWeek" data-tab="week">Týden</button>
   </div>
@@ -292,12 +294,32 @@ function openEx(id,date){
   <p id="dErr" class="neg" style="margin:10px 0 0" hidden>Zadejte částku větší než nula.</p>
   <div class="acts">${x?'<button class="btn del" id="dDel">Smazat</button>':'<span style="margin-right:auto"></span>'}<button class="btn sec" id="dCancel">Zrušit</button><button class="btn" id="dSave">Uložit</button></div>`;
   $('ov').hidden=false;setTimeout(()=>{try{$('dAmt').focus()}catch(e){}},50)}
-function closeDlg(){$('ov').hidden=true;D=null}
+function closeDlg(){$('ov').hidden=true;$('dlg').classList.remove('wide');D=null}
 function confirmDlg(title,text,ok,fn){
   $('dlg').innerHTML=`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="acts"><span style="margin-right:auto"></span><button class="btn sec" id="cNo">Zrušit</button><button class="btn" id="cYes">${esc(ok)}</button></div>`;
   $('ov').hidden=false;$('cNo').onclick=closeDlg;$('cYes').onclick=()=>{closeDlg();fn()}}
 
 /* ---------- backup ---------- */
+function aboutDlg(){
+  $('dlg').classList.add('wide');
+  $('dlg').innerHTML=`<h2>O Kakeibo</h2>
+  <p class="lead"><b>Kakeibo</b> je jednoduchá domácí účetní kniha podle japonské metody kakeibo. Pomáhá plánovat měsíční rozpočet, zapisovat výdaje a sledovat, kolik se daří ušetřit. Otevřete ji v jakémkoli moderním prohlížeči – Safari, Edge, Chrome a dalších – na iPadu i na počítači s Windows. Můžete ji nainstalovat jako samostatnou aplikaci a po prvním spuštění funguje i bez internetu.</p>
+  <h3>Hlavní funkce</h3><ul>
+  <li><b>Měsíční plán:</b> zapíšete příjmy, pevné výdaje a cíl úspor. Aplikace spočítá, kolik zbývá na měsíc a na každý týden. Příjmy a pevné výdaje jdou převzít z minulého měsíce.</li>
+  <li><b>Týdenní přehled:</b> výdaje po dnech, týdenní rozpočet, kolik jste utratili a kolik zbývá.</li>
+  <li><b>Čtyři kategorie výdajů:</b> Nezbytnosti, Přání, Kultura a Nečekané výdaje, barevně rozlišené a se součty.</li>
+  <li><b>Rychlé zapsání:</b> výdaj přidáte tlačítkem „+ Výdaj“ (částka, kategorie, popis, datum) a můžete ho později upravit nebo smazat.</li>
+  <li><b>Roční přehled:</b> všech 12 měsíců s příjmy, výdaji a úsporami, celkové úspory za rok a rozdělení výdajů podle kategorií. Šipkami přepnete i na další roky.</li>
+  <li><b>Zhodnocení:</b> otázky na konci týdne a měsíce („Co se povedlo?“, „Jak se zlepším?“).</li>
+  <li><b>Záloha:</b> data si uložíte do souboru (např. na iCloud Drive nebo OneDrive) a kdykoli je z něj obnovíte.</li></ul>
+  <h3>Offline provoz</h3><ul>
+  <li><b>Instalace:</b> na iPadu v Safari Sdílet → Přidat na plochu. Na PC v Edge menu ⋯ → Aplikace → Nainstalovat tento web jako aplikaci, v Chrome ikona instalace v adresním řádku.</li>
+  <li><b>První spuštění s internetem:</b> aplikace se při něm celá uloží do zařízení. Potom se otevírá a ukládá bez připojení.</li>
+  <li><b>Data zůstávají v zařízení:</b> nikam se neodesílají a nikdo jiný je nevidí. Každé zařízení i prohlížeč má vlastní data, nesynchronizují se.</li>
+  <li><b>Přenos mezi zařízeními:</b> na jednom zařízení Záloha → Uložit zálohu, na druhém Záloha → Obnovit ze zálohy. Obnovení přepíše data, která na druhém zařízení už jsou.</li>
+  <li><b>Doporučení:</b> používejte vždy nainstalovanou aplikaci, ne stránku v prohlížeči (každá má vlastní data). Zálohu si dělejte pravidelně, třeba jednou měsíčně, a vždy před odinstalováním aplikace nebo mazáním dat prohlížeče.</li></ul>
+  <div class="acts"><span style="margin-right:auto"></span><button class="btn" id="bClose">Zavřít</button></div>`;
+  $('ov').hidden=false;$('dlg').scrollTop=0}
 function backupDlg(){
   const n=S.expenses.length;
   $('dlg').innerHTML=`<h2>Záloha dat</h2>
@@ -330,7 +352,7 @@ function shift(dir){
 $('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
 $('bToday').onclick=()=>{V.y=today.getFullYear();V.m=today.getMonth();V.w=weekIdx(today);render()};
 $('fab').onclick=()=>{let d=iso(today);if(V.tab==='week'){const w=weeksOf(V.y,V.m)[V.w];if(d<iso(w.from)||d>iso(w.to))d=iso(w.from)}openEx(null,d)};
-$('bBackup').onclick=backupDlg;
+$('bBackup').onclick=backupDlg;$('bAbout').onclick=aboutDlg;
 $('file').onchange=e=>{const f=e.target.files[0];if(f)doImport(f);e.target.value=''};
 
 const app=$('app');
