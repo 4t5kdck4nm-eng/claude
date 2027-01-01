@@ -1,0 +1,25 @@
+PDF-TO-TEXT - offline aplikace pro iPad (Safari)
+
+Adresa: https://4t5kdck4nm-eng.github.io/claude/PDF/
+
+INSTALACE NA iPAD
+  1. Adresu otevřete v Safari (PDF velkými písmeny, s lomítkem na konci).
+  2. Sdílet > Přidat na plochu.
+  3. Spusťte aplikaci z plochy ještě s internetem a počkejte na hlášku
+     "Připraveno k použití bez internetu." Stahuje se asi 16 MB.
+
+  Ikona přidaná před přesunem do složky PDF otevírá rozcestník aplikací.
+  Smažte ji a přidejte novou podle postupu výše.
+
+  Přidání na plochu nevynechávejte: data běžných stránek Safari po několika
+  dnech nepoužívání maže, a offline kopie by zmizela s nimi.
+
+SOUKROMÍ
+  PDF ani obrázky se nikam neodesílají. Na webu je jen samotná aplikace.
+
+AKTUALIZACE (pro správce repozitáře)
+  Po změně souborů ve složce PDF/ zvyšte v PDF/sw.js číslo verze,
+  jinak iPad použije starou kopii.
+
+Čtení PDF zajišťuje PDF.js 4.10.38 (Mozilla, licence Apache 2.0),
+rozpoznávání textu Tesseract.js 6 (licence Apache 2.0).

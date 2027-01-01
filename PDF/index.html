@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>PDF na text</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Pojistka soukromí: stránka se smí připojit jen sama k sobě, obsah PDF nemá kam odejít. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self' data: blob:; worker-src 'self' blob:; img-src 'self' data: blob:; form-action 'none'; base-uri 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PDF na text">
+<meta name="theme-color" content="#ffd60a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+:root{color-scheme:light dark;--side:#ffd60a;--on:#1a1700;--line:#1a170033;--field:#fff8;--bg:#fff;--ink:#17171a;--dim:#5c5c63;--rule:#ddd;--btn:#17171a;--btnink:#fff;--bad:#b3140a}
+@media(prefers-color-scheme:dark){:root{--side:#3a3100;--on:#ffeb85;--line:#ffeb8533;--field:#0004;--bg:#141416;--ink:#f1f1f3;--dim:#a5a5ad;--rule:#333338;--btn:#ffd60a;--btnink:#1a1700;--bad:#ff9087}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;display:grid;grid-template-columns:320px minmax(0,1fr);-webkit-text-size-adjust:100%}
+aside{background:var(--side);color:var(--on);overflow-y:auto;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:20px}
+h1{font-size:32px;line-height:1.05;margin:0;letter-spacing:-.02em}
+main{display:flex;flex-direction:column;min-height:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;padding:0 16px;background:none;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4}
+:focus-visible{outline:3px solid #0a6cff;outline-offset:2px}
+.main{background:var(--btn);color:var(--btnink);font-weight:600}
+.line{box-shadow:inset 0 0 0 1.5px currentColor}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+li{display:flex;border-radius:10px}
+li.on{background:var(--field)}
+li button:first-child{flex:1;text-align:left;padding:8px 12px;line-height:1.25}
+li b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+small{font-size:14px}
+li .x{flex:none;width:44px;padding:0;font-size:22px}
+fieldset{border:0;border-top:1.5px solid var(--line);margin:0;padding:14px 0 0;display:grid;gap:2px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--field);border-radius:11px;padding:3px;margin-bottom:8px}
+.seg label{position:relative;min-height:44px;display:grid;place-items:center;border-radius:9px;font-weight:600}
+.seg input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0}
+.seg label:has(:checked){background:var(--btn);color:var(--btnink)}
+.seg label:has(:focus-visible){outline:3px solid #0a6cff}
+.opt{display:flex;align-items:center;gap:12px;min-height:44px}
+.opt input{width:22px;height:22px;flex:none;accent-color:var(--btn);margin:0}
+.field{display:grid;gap:4px;margin-top:8px}
+.field input,.field select,dialog input{height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--field);padding:0 12px;width:100%}
+#off{margin:auto 0 0;font-size:14px}
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--rule)}
+#name{flex:1 1 160px;height:44px;border:0;background:none;font-weight:600;padding:0;text-overflow:ellipsis}
+#note{margin:0;padding:10px 20px 0;color:var(--dim);font-size:15px}
+#note.bad{color:var(--bad)}
+progress{width:100%;height:6px;display:block;accent-color:#d9b400}
+#stop{align-self:flex-start;margin:12px 20px}
+#text{flex:1;width:100%;border:0;outline:0;resize:none;background:none;color:inherit;font:16px/1.6 ui-monospace,Menlo,monospace;padding:16px 20px}
+#empty{flex:1;display:grid;place-content:center;justify-items:center;gap:20px;padding:24px;text-align:center}
+#empty svg{width:min(300px,50vw);height:auto}
+#empty p{margin:0;max-width:36ch;color:var(--dim)}
+body.drag main{box-shadow:inset 0 0 0 6px #ffd60a}
+dialog{border:0;border-radius:16px;padding:24px;width:min(380px,90vw);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog form{display:grid;gap:14px}dialog p{margin:0;overflow-wrap:anywhere}dialog input{border-color:var(--dim)}
+dialog div{display:flex;gap:8px;justify-content:flex-end}
+@media(max-width:700px){html,body{height:auto}body{display:block}aside{padding-right:20px}main{padding:0 0 env(safe-area-inset-bottom)}#text{min-height:70vh}#empty{min-height:45vh}}
+</style>
+</head>
+<body>
+<aside>
+  <h1>PDF na text</h1>
+  <button id="pick" class="main">Vybrat PDF nebo obrázky</button>
+  <input id="file" type="file" accept="application/pdf,.pdf,image/*" multiple hidden>
+  <ul id="list" aria-label="Otevřené soubory"></ul>
+  <fieldset id="opts">
+    <div class="seg" role="radiogroup" aria-label="Formát">
+      <label><input type="radio" name="format" value="md" checked>MD</label>
+      <label><input type="radio" name="format" value="txt">TXT</label>
+    </div>
+    <label class="opt"><input type="checkbox" id="join" checked>Spojit řádky do odstavců</label>
+    <label class="opt"><input type="checkbox" id="dropRunning" checked>Vynechat záhlaví a zápatí</label>
+    <label class="opt"><input type="checkbox" id="pageMarks">Vyznačit začátky stran</label>
+    <label class="opt"><input type="checkbox" id="byPosition">Řadit shora dolů</label>
+    <label class="field">Jazyk skenů a obrázků<select id="lang">
+      <option value="ces+eng">Čeština a angličtina</option>
+      <option value="ces">Čeština</option>
+      <option value="slk+eng">Slovenština a angličtina</option>
+      <option value="slk">Slovenština</option>
+      <option value="eng">Angličtina</option>
+      <option value="deu">Němčina</option>
+    </select></label>
+    <label class="field">Strany<input id="range" placeholder="všechny, nebo např. 1-5, 8" autocomplete="off"></label>
+  </fieldset>
+  <p id="off" role="status">Aplikace se nespustila. Musí být otevřená z webové adresy, ne přímo ze Souborů.</p>
+</aside>
+<main>
+  <div id="bar" hidden>
+    <input id="name" aria-label="Název souboru" autocomplete="off" spellcheck="false">
+    <button id="copy" class="line">Kopírovat</button>
+    <button id="share" class="line">Sdílet</button>
+    <button id="save" class="main">Uložit</button>
+  </div>
+  <progress id="prog" max="1" value="0" hidden></progress>
+  <p id="note" role="status" hidden></p>
+  <button id="stop" class="line" hidden>Ukončit rozpoznávání</button>
+  <textarea id="text" aria-label="Získaný text" spellcheck="false" hidden></textarea>
+  <div id="empty">
+    <svg viewBox="0 0 300 220" aria-hidden="true">
+      <path d="M20 10h90l30 30v170H20z" fill="#fff" stroke="#17171a" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M110 10v30h30" fill="none" stroke="#17171a" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M38 78h84M38 118h84M38 158h56" stroke="#ffd60a" stroke-width="20"/>
+      <path d="M38 78h84M38 118h84M38 158h56" stroke="#17171a" stroke-width="5"/>
+      <path d="M160 118h22m-9-10 10 10-10 10" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M202 78h84M202 118h84M202 158h56" stroke="currentColor" stroke-width="5"/>
+    </svg>
+    <p>Vyberte PDF, sken nebo fotku textu, nebo je sem přetáhněte. Více obrázků vybraných najednou se spojí do jednoho dokumentu. Vše se zpracuje přímo v zařízení.</p>
+  </div>
+</main>
+<dialog id="pw"><form method="dialog">
+  <p id="pwmsg"></p>
+  <input id="pwin" type="password" aria-label="Heslo" autocomplete="off">
+  <div><button value="no" type="button" id="pwno">Zrušit</button><button value="ok" class="main">Otevřít</button></div>
+</form></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
