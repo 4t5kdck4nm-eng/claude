@@ -18,8 +18,8 @@ self.addEventListener('activate', e => e.waitUntil(
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  // Složka blog/ je samostatná aplikace.
-  if (e.request.url.startsWith(new URL('blog/', self.registration.scope).href)) return;
+  // Složky blog/ a kakeibo/ jsou samostatné aplikace.
+  if (['blog/', 'kakeibo/'].some(d => e.request.url.startsWith(new URL(d, self.registration.scope).href))) return;
   e.respondWith(caches.open(VERSION).then(async c =>
     await c.match(e.request, { ignoreSearch: true })
     || (e.request.mode === 'navigate' && await c.match('index.html'))

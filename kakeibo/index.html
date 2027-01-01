@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kakeibo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F6F1EA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1C1A18" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Kakeibo</title>
+<style>
+/* VOICE: klidná domácí účetní kniha. IDEA: papírový zápisník kakeibo.
+   COLOUR: papír, inkoust, cihlová; 4 barvy kategorií. TYPE: systémová patková pro nadpisy, systémové bezpatkové pro text.
+   LAYOUT: lišta nahoře, navigace obdobím, obsah ve sloupcích na šířku iPadu, tlačítko + vpravo dole. */
+:root{color-scheme:light dark;
+--bg:#F6F1EA;--card:#FFFDF9;--ink:#2E2A26;--mut:#7C756D;--line:#E3DBCF;--acc:#B5533C;--soft:#EFE8DD;
+--c0:#A8743A;--c1:#5B8A4C;--c2:#4A78A5;--c3:#C0574A;--c0s:#F1E5D3;--c1s:#E3EDDC;--c2s:#DDE7F1;--c3s:#F4E0DB}
+@media (prefers-color-scheme:dark){:root{--bg:#1C1A18;--card:#262320;--ink:#EFE9E1;--mut:#A79F95;--line:#3B3631;--soft:#2F2B27;
+--c0s:#3A3024;--c1s:#28342A;--c2s:#25303B;--c3s:#3B2925}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 90px) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:ui-serif,"New York",Georgia,serif;font-weight:700;line-height:1.1;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(3vw,14px)}
+.topin{max-width:1160px;margin:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font:700 22px/1 ui-serif,Georgia,serif;margin-right:auto}
+.brand i{width:14px;height:14px;border-radius:50%;background:var(--acc);display:block}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:3px}
+.seg button{min-height:40px;padding:0 18px;border-radius:9px;font-weight:600;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+.ghost{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.per{max-width:1160px;margin:18px auto 6px;padding:0 max(3vw,14px);display:flex;align-items:center;gap:10px}
+.per h1{font-size:clamp(28px,4vw,40px);flex:1;text-wrap:balance}
+.per small{display:block;font:500 15px/1.3 -apple-system,sans-serif;color:var(--mut);margin-top:4px}
+.arrow{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:22px;line-height:1}
+.today{min-height:40px;padding:0 14px;border-radius:20px;background:var(--soft);font-weight:600;font-size:14px}
+</style>
+<header class="top"><div class="topin">
+  <div class="brand"><i></i>Kakeibo</div>
+  <div class="seg" role="group" aria-label="Zobrazení">
+    <button id="tYear" data-tab="year">Rok</button><button id="tMonth" data-tab="month">Měsíc</button><button id="tWeek" data-tab="week">Týden</button>
+  </div>
+  <button class="ghost" id="bBackup">Záloha</button>
+</div></header>
+<div class="per">
+  <button class="arrow" id="prev" aria-label="Předchozí">‹</button>
+  <h1 id="ptitle">Kakeibo<small>&nbsp;</small></h1>
+  <button class="today" id="bToday">Dnes</button>
+  <button class="arrow" id="next" aria-label="Další">›</button>
+</div>
+
+<style>
+main{max-width:1160px;margin:auto;padding:8px max(3vw,14px) 24px}
+.grid{display:grid;gap:16px;align-content:start;align-items:start}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wk{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card h2{font-size:21px;margin-bottom:12px;display:flex;align-items:baseline;gap:8px}
+.card h2 .q{color:var(--acc);font-size:17px}
+.hint{color:var(--mut);font-size:14px;margin:-6px 0 12px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 130px 44px;gap:8px;align-items:center;margin-bottom:8px}
+input.f,textarea.f{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 11px;font-size:16px}
+textarea.f{min-height:84px;resize:vertical}
+input.amt{text-align:right;font-variant-numeric:tabular-nums}
+.x{width:44px;height:44px;border-radius:10px;color:var(--mut);font-size:22px}
+.add{min-height:44px;padding:0 12px;border-radius:10px;color:var(--acc);font-weight:600}
+.tot{display:flex;justify-content:space-between;padding:10px 12px;margin-top:6px;border-radius:10px;background:var(--soft);font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--soft);border-radius:12px;padding:12px 14px}
+.kpi span{display:block;font-size:13px;color:var(--mut)}
+.kpi b{display:block;font:700 clamp(20px,2.6vw,26px)/1.2 ui-serif,Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi.main{background:var(--ink);color:var(--bg)}.kpi.main span{color:inherit;opacity:.75}
+.neg{color:var(--c3)!important}.kpi.main .neg{color:#FFB4A6!important}
+.formula{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--mut);font-size:15px;margin-top:10px}
+table{width:100%;border-collapse:collapse}
+table{font-size:14px}th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--mut);font-weight:600}
+tr.click{cursor:pointer}tr.click:active{background:var(--soft)}
+tfoot td{font-weight:700;border-bottom:0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+.scroll{overflow-x:auto}
+</style>
+<main id="app"></main>
+
+<style>
+.fab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:6;min-height:60px;padding:0 26px;border-radius:30px;background:var(--acc);color:#fff;font-weight:700;font-size:18px;box-shadow:0 6px 20px #0003}
+.ov{position:fixed;inset:0;z-index:10;background:#0006;display:flex;align-items:center;justify-content:center;padding:20px}
+.ov[hidden]{display:none}
+.dlg{background:var(--card);border-radius:20px;width:min(560px,100%);max-height:calc(100% - 20px);overflow:auto;padding:22px;box-shadow:0 20px 60px #0005}
+.dlg h2{font-size:24px;margin-bottom:14px}
+.big{font:700 34px/1.2 ui-serif,Georgia,serif!important;min-height:64px!important;text-align:right}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.cat{min-height:62px;border-radius:12px;border:2px solid transparent;text-align:left;padding:8px 12px;font-weight:700}
+.cat small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+.cat[aria-pressed=true]{border-color:currentColor}
+.lbl{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+.acts{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btn{min-height:50px;padding:0 22px;border-radius:12px;font-weight:700;background:var(--ink);color:var(--bg)}
+.btn.sec{background:var(--soft);color:var(--ink)}.btn.del{background:none;color:var(--c3);margin-right:auto;padding:0 8px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;z-index:20;font-weight:600}
+.toast[hidden]{display:none}
+</style>
+<button class="fab" id="fab">+ Výdaj</button>
+<div class="ov" id="ov" hidden><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<style>
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.mc{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:block;width:100%}
+.mc.now{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.mc h3{font-size:20px;margin-bottom:8px}
+.mc dl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:0;font-size:14px}
+.mc dt{color:var(--mut)}.mc dd{margin:0;font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+.bar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin-top:12px;display:flex}
+.bar i{display:block;height:100%}
+.empty{color:var(--mut);font-size:14px;margin-top:6px}
+.cb{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.cb .bar{margin:0;height:12px}
+.day{border-top:1px solid var(--line);padding:12px 0}
+.day:first-of-type{border-top:0;padding-top:0}
+.dh{display:flex;align-items:center;gap:10px}
+.dh b{flex:1}.dh .add{min-height:40px}
+.day.isToday .dh b{color:var(--acc)}
+.ex{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 12px;border-radius:10px;margin-top:6px}
+.ex span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--card)}
+</style>
+
+<script>
+{
+const CATS=[{n:'Nezbytnosti',h:'jídlo, bydlení, doprava'},{n:'Přání',h:'zábava, restaurace, nákupy'},{n:'Kultura',h:'knihy, kurzy, výstavy'},{n:'Nečekané',h:'opravy, dárky, lékař'}];
+const MON=['Leden','Únor','Březen','Duben','Květen','Červen','Červenec','Srpen','Září','Říjen','Listopad','Prosinec'];
+const MON2=['ledna','února','března','dubna','května','června','července','srpna','září','října','listopadu','prosince'];
+const DAYS=['Ne','Po','Út','St','Čt','Pá','So'];
+const DAYSL=['Neděle','Pondělí','Úterý','Středa','Čtvrtek','Pátek','Sobota'];
+const KEY='kakeibo-v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const nf=new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:2});
+const kc=n=>nf.format(Math.round((n||0)*100)/100)+' Kč';
+const num=v=>{const x=parseFloat(String(v).replace(/\s| /g,'').replace(',','.'));return isFinite(x)?x:0};
+const sum=a=>a.reduce((s,x)=>s+num(x.a),0);
+const mk=(y,m)=>y+'-'+pad(m+1);
+
+let S={months:{},expenses:[]};
+try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);if(p&&p.months&&Array.isArray(p.expenses))S=p}}catch(e){}
+let storageOk=true;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storageOk=true}catch(e){storageOk=false;toast('Uložení se nepovedlo – udělejte zálohu')}}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+const today=new Date();
+let V={tab:'month',y:today.getFullYear(),m:today.getMonth(),w:0};
+try{const t=localStorage.getItem(KEY+'-tab');if(t)V.tab=t}catch(e){}
+
+function M(y,m){return S.months[mk(y,m)]||{income:[],fixed:[],goal:'',goalFor:'',refl:['','',''],weeks:{}}}
+function ME(y,m){const k=mk(y,m);if(!S.months[k])S.months[k]=M(y,m);const o=S.months[k];o.refl=o.refl||['','',''];o.weeks=o.weeks||{};return o}
+function weeksOf(y,m){const f=new Date(y,m,1),l=new Date(y,m+1,0);let s=addD(f,-((f.getDay()+6)%7));const w=[];
+  while(s<=l){const e=addD(s,6);w.push({from:s<f?f:s,to:e>l?l:e});s=addD(s,7)}return w}
+function exIn(a,b){const A=iso(a),B=iso(b);return S.expenses.filter(x=>x.date>=A&&x.date<=B)}
+function byCat(list){const r=[0,0,0,0];list.forEach(x=>r[x.cat]+=num(x.amt));return r}
+function calc(y,m){const d=M(y,m),A=sum(d.income),B=sum(d.fixed),C=num(d.goal),ws=weeksOf(y,m);
+  const ex=exIn(new Date(y,m,1),new Date(y,m+1,0)),spent=ex.reduce((s,x)=>s+num(x.amt),0),avail=A-B-C;
+  return {A,B,C,avail,ws,perWeek:avail/ws.length,spent,cats:byCat(ex),saved:A-B-spent,has:A>0||B>0||ex.length>0}}
+function dShort(d){return d.getDate()+'. '+(d.getMonth()+1)+'.'}
+function weekIdx(d){const ws=weeksOf(d.getFullYear(),d.getMonth());const s=iso(d);return Math.max(0,ws.findIndex(w=>s>=iso(w.from)&&s<=iso(w.to)))}
+
+let tt;function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2600)}
+
+/* ---------- views ---------- */
+function render(){
+  ['year','month','week'].forEach(t=>document.querySelector(`[data-tab=${t}]`).setAttribute('aria-pressed',V.tab===t));
+  const ws=weeksOf(V.y,V.m);if(V.w>=ws.length)V.w=ws.length-1;if(V.w<0)V.w=0;
+  let title,sub;
+  if(V.tab==='year'){title='Rok '+V.y;sub='Přehled všech měsíců'}
+  else if(V.tab==='month'){title=MON[V.m]+' '+V.y;sub=ws.length+' týdnů · plán, příjmy a zhodnocení'}
+  else{const w=ws[V.w];title=(V.w+1)+'. týden';sub=MON[V.m]+' '+V.y+' · '+dShort(w.from)+' – '+dShort(w.to)}
+  $('ptitle').innerHTML=esc(title)+'<small>'+esc(sub)+'</small>';
+  $('app').innerHTML=V.tab==='year'?vYear():V.tab==='month'?vMonth():vWeek();
+  try{localStorage.setItem(KEY+'-tab',V.tab)}catch(e){}
+}
+
+function catBar(c,total){return '<div class="bar">'+c.map((v,i)=>v>0?`<i style="width:${total>0?v/total*100:0}%;background:var(--c${i})"></i>`:'').join('')+'</div>'}
+
+function vYear(){
+  let T={A:0,B:0,C:0,spent:0,cats:[0,0,0,0],saved:0};
+  const cards=MON.map((n,m)=>{const c=calc(V.y,m);T.A+=c.A;T.B+=c.B;T.C+=c.C;T.spent+=c.spent;c.cats.forEach((v,i)=>T.cats[i]+=v);if(c.A>0)T.saved+=c.saved;
+    const now=V.y===today.getFullYear()&&m===today.getMonth();
+    return `<button class="mc${now?' now':''}" data-month="${m}"><h3>${n}</h3>${c.has?`<dl>
+      <dt>Příjmy</dt><dd>${kc(c.A)}</dd><dt>Pevné výdaje</dt><dd>${kc(c.B)}</dd>
+      <dt>Utraceno</dt><dd>${kc(c.spent)}</dd><dt>Ušetřeno</dt><dd class="${c.saved<0?'neg':''}">${c.A>0?kc(c.saved):'—'}</dd></dl>
+      ${catBar(c.cats,c.spent)}`:'<p class="empty">Zatím bez záznamů – klepněte a naplánujte měsíc.</p>'}</button>`}).join('');
+  const tot=T.spent;
+  return `<div class="grid">
+  <section class="card"><div class="kpis">
+    <div class="kpi main"><span>Ušetřeno za rok</span><b class="${T.saved<0?'neg':''}">${kc(T.saved)}</b></div>
+    <div class="kpi"><span>Cíl úspor za rok</span><b>${kc(T.C)}</b></div>
+    <div class="kpi"><span>Příjmy</span><b>${kc(T.A)}</b></div>
+    <div class="kpi"><span>Pevné výdaje</span><b>${kc(T.B)}</b></div>
+    <div class="kpi"><span>Proměnlivé výdaje</span><b>${kc(T.spent)}</b></div></div>
+    <div style="margin-top:14px">${CATS.map((c,i)=>`<div class="cb"><span><i class="dot" style="background:var(--c${i})"></i>${c.n}</span>
+      <div class="bar"><i style="width:${tot>0?T.cats[i]/tot*100:0}%;background:var(--c${i})"></i></div><span class="num">${kc(T.cats[i])}</span></div>`).join('')}</div>
+  </section>
+  <div class="months">${cards}</div></div>`}
+
+function list(kind,items,title,q,totalLabel){
+  return `<section class="card"><h2><span class="q">${q}</span>${title}</h2>
+  ${items.map((r,i)=>`<div class="row"><input class="f" data-k="${kind}" data-i="${i}" data-p="n" value="${esc(r.n)}" placeholder="Položka" aria-label="Název">
+   <input class="f amt" inputmode="decimal" data-k="${kind}" data-i="${i}" data-p="a" value="${esc(r.a)}" placeholder="0" aria-label="Částka v Kč">
+   <button class="x" data-del="${kind}" data-i="${i}" aria-label="Smazat">×</button></div>`).join('')}
+  <button class="add" data-addrow="${kind}">+ Přidat položku</button>
+  <div class="tot"><span>${totalLabel}</span><span class="num">${kc(sum(items))}</span></div></section>`}
+
+function vMonth(){
+  const d=M(V.y,V.m),c=calc(V.y,V.m);
+  const rows=c.ws.map((w,i)=>{const cs=byCat(exIn(w.from,w.to)),t=cs.reduce((a,b)=>a+b,0);
+    return `<tr class="click" data-week="${i}"><td style="white-space:nowrap"><b>${i+1}. týden</b><br><small style="color:var(--mut)">${dShort(w.from)}–${dShort(w.to)}</small></td>${cs.map(v=>`<td class="num">${v?kc(v):'–'}</td>`).join('')}<td class="num"><b>${kc(t)}</b></td></tr>`}).join('');
+  const empty=!d.income.length&&!d.fixed.length&&!num(d.goal);
+  return `<div class="grid two">
+  <div class="grid">
+    ${empty?`<section class="card"><h2>Nový měsíc</h2><p class="hint" style="margin:0 0 10px">Začněte příjmy a pevnými výdaji, nebo je převezměte z minulého měsíce.</p><button class="ghost" id="copyPrev">Převzít z minulého měsíce</button></section>`:''}
+    ${list('income',d.income,'Příjmy','1.','Příjmy celkem (A)')}
+    ${list('fixed',d.fixed,'Pevné výdaje','2.','Pevné výdaje celkem (B)')}
+    <section class="card"><h2><span class="q">3.</span>Kolik chci ušetřit</h2>
+      <div class="row" style="grid-template-columns:minmax(0,1fr) 160px"><input class="f" data-g="goalFor" value="${esc(d.goalFor)}" placeholder="Na co spořím">
+      <input class="f amt" inputmode="decimal" data-g="goal" value="${esc(d.goal)}" placeholder="Cíl (C) v Kč"></div></section>
+    <section class="card"><h2><span class="q">4.</span>K dispozici</h2>
+      <div class="kpis"><div class="kpi main"><span>Na měsíc</span><b class="${c.avail<0?'neg':''}">${kc(c.avail)}</b></div>
+      <div class="kpi"><span>Na týden (÷ ${c.ws.length})</span><b class="${c.avail<0?'neg':''}">${kc(c.perWeek)}</b></div></div>
+      <div class="formula">A ${kc(c.A)} − B ${kc(c.B)} − C ${kc(c.C)}</div></section>
+  </div>
+  <div class="grid" style="align-content:start">
+    <section class="card"><h2><span class="q">5.</span>Výdaje po týdnech</h2><p class="hint">Klepnutím na týden zapíšete výdaje.</p>
+      <div class="scroll"><table><thead><tr><th>Týden</th>${CATS.map((x,i)=>`<th class="num"><i class="dot" style="background:var(--c${i})"></i>${x.n}</th>`).join('')}<th class="num">Celkem</th></tr></thead>
+      <tbody>${rows}</tbody><tfoot><tr><td>Celkem</td>${c.cats.map(v=>`<td class="num">${kc(v)}</td>`).join('')}<td class="num">${kc(c.spent)}</td></tr></tfoot></table></div></section>
+    <section class="card"><h2><span class="q">6.</span>Na konci měsíce</h2>
+      <div class="kpis"><div class="kpi"><span>Utraceno</span><b>${kc(c.spent)}</b></div>
+      <div class="kpi"><span>Skutečně ušetřeno</span><b class="${c.saved<0?'neg':''}">${kc(c.saved)}</b></div>
+      <div class="kpi"><span>Oproti cíli</span><b class="${c.saved-c.C<0?'neg':''}">${(c.saved-c.C>0?'+':'')+kc(c.saved-c.C)}</b></div></div>
+      ${['Splnil/a jsem svůj cíl úspor?','Za co jsem utratil/a zbytečně?','Jak se příští měsíc zlepším?'].map((q,i)=>`<label class="lbl">${q}</label><textarea class="f" data-r="${i}">${esc(d.refl?.[i])}</textarea>`).join('')}
+    </section>
+  </div></div>`}
+
+function vWeek(){
+  const c=calc(V.y,V.m),w=c.ws[V.w],ex=exIn(w.from,w.to),cs=byCat(ex),spent=cs.reduce((a,b)=>a+b,0),left=c.perWeek-spent;
+  const wk=M(V.y,V.m).weeks?.[V.w]||{};
+  let days='';for(let d=new Date(w.from);d<=w.to;d=addD(d,1)){const s=iso(d),de=ex.filter(x=>x.date===s),dt=de.reduce((a,x)=>a+num(x.amt),0);
+    days+=`<div class="day${s===iso(today)?' isToday':''}"><div class="dh"><b>${DAYSL[d.getDay()]} ${d.getDate()}. ${MON2[d.getMonth()]}</b><span class="num" style="color:var(--mut)">${dt?kc(dt):''}</span><button class="add" data-addday="${s}">+ přidat</button></div>
+    ${de.map(x=>`<button class="ex" data-ex="${esc(x.id)}" style="background:var(--c${x.cat}s)"><span class="tag" style="color:var(--c${x.cat})">${CATS[x.cat].n}</span><span>${esc(x.desc)||'<span style="color:var(--mut)">bez popisu</span>'}</span><span class="num"><b>${kc(x.amt)}</b></span></button>`).join('')}</div>`}
+  return `<div class="grid wk">
+  <section class="card"><h2>Výdaje během týdne</h2>${days}</section>
+  <div class="grid" style="align-content:start">
+    <section class="card"><div class="kpis">
+      <div class="kpi"><span>Rozpočet na týden</span><b>${kc(c.perWeek)}</b></div>
+      <div class="kpi"><span>Utraceno</span><b>${kc(spent)}</b></div>
+      <div class="kpi main"><span>Zbývá</span><b class="${left<0?'neg':''}">${kc(left)}</b></div></div>
+      ${c.A<=0?'<p class="hint" style="margin:12px 0 0">Rozpočet se počítá z měsíčního plánu – vyplňte příjmy v zobrazení Měsíc.</p>':''}
+      <div style="margin-top:14px">${CATS.map((x,i)=>`<div class="cb"><span><i class="dot" style="background:var(--c${i})"></i>${x.n}</span><div class="bar"><i style="width:${spent>0?cs[i]/spent*100:0}%;background:var(--c${i})"></i></div><span class="num">${kc(cs[i])}</span></div>`).join('')}</div>
+    </section>
+    <section class="card"><h2>Týdenní zhodnocení</h2>
+      <label class="lbl">Co se mi tento týden povedlo?</label><textarea class="f" data-wr="a">${esc(wk.a)}</textarea>
+      <label class="lbl">Co příští týden udělám jinak?</label><textarea class="f" data-wr="b">${esc(wk.b)}</textarea></section>
+  </div></div>`}
+
+/* ---------- expense dialog ---------- */
+let D=null;
+function openEx(id,date){
+  const x=id?S.expenses.find(e=>e.id===id):null;
+  D=x?{...x}:{id:'',date:date||iso(today),cat:0,desc:'',amt:''};
+  $('dlg').innerHTML=`<h2>${x?'Upravit výdaj':'Nový výdaj'}</h2>
+  <label class="lbl" for="dAmt">Částka (Kč)</label><input class="f big" id="dAmt" inputmode="decimal" value="${esc(D.amt)}" placeholder="0">
+  <div class="cats" role="group" aria-label="Kategorie">${CATS.map((c,i)=>`<button class="cat" data-cat="${i}" aria-pressed="${D.cat===i}" style="background:var(--c${i}s);color:var(--c${i})">${c.n}<small>${c.h}</small></button>`).join('')}</div>
+  <label class="lbl" for="dDesc">Popis</label><input class="f" id="dDesc" value="${esc(D.desc)}" placeholder="např. nákup potravin">
+  <label class="lbl" for="dDate">Datum</label><input class="f" id="dDate" type="date" value="${esc(D.date)}">
+  <p id="dErr" class="neg" style="margin:10px 0 0" hidden>Zadejte částku větší než nula.</p>
+  <div class="acts">${x?'<button class="btn del" id="dDel">Smazat</button>':'<span style="margin-right:auto"></span>'}<button class="btn sec" id="dCancel">Zrušit</button><button class="btn" id="dSave">Uložit</button></div>`;
+  $('ov').hidden=false;setTimeout(()=>{try{$('dAmt').focus()}catch(e){}},50)}
+function closeDlg(){$('ov').hidden=true;D=null}
+function confirmDlg(title,text,ok,fn){
+  $('dlg').innerHTML=`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="acts"><span style="margin-right:auto"></span><button class="btn sec" id="cNo">Zrušit</button><button class="btn" id="cYes">${esc(ok)}</button></div>`;
+  $('ov').hidden=false;$('cNo').onclick=closeDlg;$('cYes').onclick=()=>{closeDlg();fn()}}
+
+/* ---------- backup ---------- */
+function backupDlg(){
+  const n=S.expenses.length;
+  $('dlg').innerHTML=`<h2>Záloha dat</h2>
+  <p>Data jsou uložená jen v tomto iPadu (${n} výdajů). Zálohujte je pravidelně, třeba jednou za měsíc – soubor uložte do aplikace Soubory nebo na iCloud Drive.</p>
+  ${storageOk?'':'<p class="neg">Poslední uložení se nepovedlo.</p>'}
+  <div class="acts" style="margin-top:10px"><button class="btn" id="bExp">Uložit zálohu</button><button class="btn sec" id="bImp">Obnovit ze zálohy</button></div>
+  <div id="bTxt"></div>
+  <div class="acts"><button class="btn del" id="bWipe">Smazat všechna data</button><button class="btn sec" id="bClose">Zavřít</button></div>`;
+  $('ov').hidden=false}
+async function doExport(){
+  const json=JSON.stringify({app:'kakeibo',v:1,saved:new Date().toISOString(),...S},null,1);
+  const name='kakeibo-zaloha-'+iso(new Date())+'.json';
+  try{const f=new File([json],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});toast('Záloha připravena');return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{const u=URL.createObjectURL(new Blob([json],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Záloha stažena')}
+  catch(e){$('bTxt').innerHTML='<label class="lbl">Zkopírujte tento text a uložte ho do poznámky:</label><textarea class="f" readonly style="min-height:140px">'+esc(json)+'</textarea>'}}
+function doImport(file){
+  const r=new FileReader();r.onload=()=>{try{const p=JSON.parse(r.result);if(!p||!p.months||!Array.isArray(p.expenses))throw 0;
+    confirmDlg('Obnovit ze zálohy?','Současná data v iPadu se nahradí daty ze zálohy ('+p.expenses.length+' výdajů).','Obnovit',()=>{S={months:p.months,expenses:p.expenses};save();render();toast('Data obnovena')})}
+    catch(e){toast('Soubor není záloha Kakeibo')}};r.readAsText(file)}
+
+/* ---------- events ---------- */
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;
+  if(b.dataset.tab==='week'&&V.tab!=='week'&&V.y===today.getFullYear()&&V.m===today.getMonth())V.w=weekIdx(today);V.tab=b.dataset.tab;render();scrollTo(0,0)});
+function shift(dir){
+  if(V.tab==='year')V.y+=dir;
+  else if(V.tab==='month'){V.m+=dir;if(V.m<0){V.m=11;V.y--}if(V.m>11){V.m=0;V.y++}}
+  else{const n=weeksOf(V.y,V.m).length;V.w+=dir;if(V.w<0){V.m--;if(V.m<0){V.m=11;V.y--}V.w=weeksOf(V.y,V.m).length-1}else if(V.w>=n){V.m++;if(V.m>11){V.m=0;V.y++}V.w=0}}
+  render()}
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
+$('bToday').onclick=()=>{V.y=today.getFullYear();V.m=today.getMonth();V.w=weekIdx(today);render()};
+$('fab').onclick=()=>{let d=iso(today);if(V.tab==='week'){const w=weeksOf(V.y,V.m)[V.w];if(d<iso(w.from)||d>iso(w.to))d=iso(w.from)}openEx(null,d)};
+$('bBackup').onclick=backupDlg;
+$('file').onchange=e=>{const f=e.target.files[0];if(f)doImport(f);e.target.value=''};
+
+const app=$('app');
+app.addEventListener('click',e=>{const t=e.target;let b;
+  if(b=t.closest('[data-month]')){V.m=+b.dataset.month;V.tab='month';render();scrollTo(0,0)}
+  else if(b=t.closest('[data-week]')){V.w=+b.dataset.week;V.tab='week';render();scrollTo(0,0)}
+  else if(b=t.closest('[data-addrow]')){const d=ME(V.y,V.m);d[b.dataset.addrow].push({n:'',a:''});save();render();
+    const ins=app.querySelectorAll(`input[data-k=${b.dataset.addrow}][data-p=n]`);ins[ins.length-1]?.focus()}
+  else if(b=t.closest('[data-del]')){const d=ME(V.y,V.m);d[b.dataset.del].splice(+b.dataset.i,1);save();render()}
+  else if(b=t.closest('[data-addday]'))openEx(null,b.dataset.addday);
+  else if(b=t.closest('[data-ex]'))openEx(b.dataset.ex);
+  else if(t.id==='copyPrev'){const py=V.m?V.y:V.y-1,pm=V.m?V.m-1:11,p=M(py,pm);
+    if(!p.income.length&&!p.fixed.length){toast('Minulý měsíc je prázdný');return}
+    const d=ME(V.y,V.m);d.income=p.income.map(x=>({...x}));d.fixed=p.fixed.map(x=>({...x}));d.goal=p.goal;d.goalFor=p.goalFor;save();render();toast('Převzato z měsíce '+MON[pm].toLowerCase())}});
+app.addEventListener('input',e=>{const t=e.target,d=()=>ME(V.y,V.m);
+  if(t.dataset.k){d()[t.dataset.k][+t.dataset.i][t.dataset.p]=t.value}
+  else if(t.dataset.g){d()[t.dataset.g]=t.value}
+  else if(t.dataset.r){d().refl[+t.dataset.r]=t.value}
+  else if(t.dataset.wr){const o=d();o.weeks[V.w]=o.weeks[V.w]||{};o.weeks[V.w][t.dataset.wr]=t.value}
+  else return;save()});
+app.addEventListener('change',e=>{const t=e.target;if(t.classList.contains('amt')){const y=scrollY;render();scrollTo(0,y)}});
+
+$('ov').addEventListener('click',e=>{const t=e.target;let b;
+  if(t.id==='ov'||t.id==='dCancel'||t.id==='bClose')closeDlg();
+  else if(b=t.closest('[data-cat]')){D.cat=+b.dataset.cat;$('dlg').querySelectorAll('[data-cat]').forEach(x=>x.setAttribute('aria-pressed',x===b))}
+  else if(t.id==='dSave'){const a=num($('dAmt').value);if(!(a>0)){$('dErr').hidden=false;return}
+    D.amt=a;D.desc=$('dDesc').value.trim();D.date=$('dDate').value||iso(today);
+    if(D.id){const i=S.expenses.findIndex(x=>x.id===D.id);S.expenses[i]={...D}}else{D.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);S.expenses.push({...D})}
+    S.expenses.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+    const dd=pd(D.date);if(V.tab==='week'){V.y=dd.getFullYear();V.m=dd.getMonth();V.w=weekIdx(dd)}
+    save();closeDlg();render();toast('Uloženo')}
+  else if(t.id==='dDel'){const id=D.id;confirmDlg('Smazat výdaj?','Výdaj se odstraní z přehledů.','Smazat',()=>{S.expenses=S.expenses.filter(x=>x.id!==id);save();render()})}
+  else if(t.id==='bExp')doExport();
+  else if(t.id==='bImp')$('file').click();
+  else if(t.id==='bWipe')confirmDlg('Smazat všechna data?','Tím odstraníte všechny měsíce i výdaje z tohoto iPadu. Nejdřív si raději uložte zálohu.','Smazat vše',()=>{S={months:{},expenses:[]};save();render();toast('Data smazána')})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)closeDlg();if(e.key==='Enter'&&D&&e.target.tagName==='INPUT')$('dSave')?.click()});
+
+if(V.tab==='week')V.w=weekIdx(today);
+render();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

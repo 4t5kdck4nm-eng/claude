@@ -1,0 +1,20 @@
+KAKEIBO – offline aplikace pro iPad (Safari)
+
+Adresa: https://4t5kdck4nm-eng.github.io/claude/kakeibo/
+
+INSTALACE NA iPAD
+  1. Adresu otevřete v Safari (i s lomítkem na konci).
+  2. Sdílet (čtvereček se šipkou) → Přidat na plochu → Přidat.
+  3. Ikonu Kakeibo jednou otevřete s internetem. Pak funguje i offline.
+
+DŮLEŽITÉ
+  - Používejte vždy ikonu na ploše, ne stránku v Safari – každá má vlastní data.
+  - Data jsou uložená jen v iPadu. Jednou měsíčně: Záloha → Uložit zálohu
+    a soubor uložte do Souborů / na iCloud Drive.
+  - Smazáním ikony z plochy se smažou i data – nejdřív zálohujte.
+  - Přechod ze starší instalace (jiná adresa): ve staré aplikaci Záloha →
+    Uložit zálohu, v nové Záloha → Obnovit ze zálohy.
+
+AKTUALIZACE APLIKACE (pro správce repozitáře)
+  Po změně souborů ve složce kakeibo/ zvyšte v kakeibo/sw.js číslo verze
+  (kakeibo-v1 → kakeibo-v2), jinak iPad použije starou kopii.
