@@ -108,6 +108,13 @@ textarea{width:100%;min-height:110px;font:13px ui-monospace,Menlo,monospace;colo
 .sum div{display:flex;gap:10px;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}
 .sum div.off{opacity:.45}
 .sum i{font-style:normal;color:var(--muted)}
+button.link{background:none;border:0;padding:0;min-height:40px;color:var(--accent);text-decoration:underline;font-size:15px}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:0;width:min(640px,calc(100% - 32px));max-height:85vh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.about{padding:20px;display:flex;flex-direction:column;gap:12px}
+.about p,.about ul,.about ol{margin:0}.about ul,.about ol{padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.about h3{margin:6px 0 0;font:700 17px var(--display)}
+.about .warnbox{padding:10px 12px;border-radius:8px;background:var(--chip)}
 #msg{font-size:14px;font-weight:600}
 </style>
 </head>
@@ -117,6 +124,7 @@ textarea{width:100%;min-height:110px;font:13px ui-monospace,Menlo,monospace;colo
   <div>
     <h1>Odolnost portfolia</h1>
     <p>Jak dlouho a jak vysokou rentu portfolio unese, včetně poklesů trhu a časového testu.</p>
+    <button type="button" class="link" id="aboutOpen" aria-haspopup="dialog">O aplikaci</button>
   </div>
   <button type="button" data-act="reset">Obnovit výchozí hodnoty</button>
 </header>
@@ -210,6 +218,35 @@ textarea{width:100%;min-height:110px;font:13px ui-monospace,Menlo,monospace;colo
   <p class="hint">Model je zjednodušený: stálé průměrné zhodnocení, výběry po 3 letech bez daně, bez poplatků a bez zákonných limitů osvobození. Slouží k porovnání variant, ne jako daňové nebo investiční doporučení.</p>
 </section>
 </main>
+
+<dialog id="about" aria-labelledby="aboutTitle">
+<div class="about">
+  <h2 id="aboutTitle">O aplikaci</h2>
+  <p>Odolnost portfolia ukazuje, jak dlouho nebo v jaké výši lze z investic čerpat měsíční rentu, aby na konci zbyl zvolený zůstatek. Počítá s poklesy trhu, inflací a tříletým časovým testem. Je to jedna webová stránka, která funguje v běžných moderních prohlížečích na iPadu i PC, například v Safari, Chrome nebo Edge. Data zůstávají v zařízení.</p>
+  <p class="warnbox">Model je zjednodušený: nepočítá daň z výběrů, poplatky ani zákonné limity osvobození. Není to daňové ani investiční doporučení.</p>
+  <h3>Hlavní funkce</h3>
+  <ul>
+    <li><b>Portfolio:</b> položky s částkou, zhodnocením p.a. a označením rizikové nebo nerizikové. Každou lze vypnout a hned vidět dopad.</li>
+    <li><b>Budoucí vklady:</b> pravidelné měsíční nebo jednorázové, ve více navazujících fázích.</li>
+    <li><b>Scénář 1:</b> zadáte rentu a zjistíte, jak dlouho vydrží.</li>
+    <li><b>Scénář 2:</b> zadáte dobu a zjistíte, jak vysoká renta může být.</li>
+    <li><b>Inflace a začátek čerpání:</b> rentu lze zvyšovat o inflaci a odložit o zvolený počet let.</li>
+    <li><b>Poklesy trhu:</b> více poklesů s hloubkou a dobou zotavení. Během nich se čerpá nejprve z nerizikové části.</li>
+    <li><b>Časový test:</b> vklad lze vybrat až po 3 letech, jinak se renta dočasně zkrátí. Počáteční částky test už splňují.</li>
+    <li><b>Výsledky:</b> souhrn, graf a tabulka po letech s rozbalením na měsíce.</li>
+  </ul>
+  <h3>Offline provoz na iPadu</h3>
+  <ol>
+    <li>S připojením k internetu otevřete aplikaci v Safari.</li>
+    <li>Klepněte na Sdílet a zvolte Přidat na plochu.</li>
+    <li>Spusťte ji jednou z ikony, ještě s připojením. Potom funguje i bez internetu.</li>
+  </ol>
+  <p>Aplikace na ploše si data ukládá zvlášť od Safari.</p>
+  <h3>Zálohování</h3>
+  <p>Nastavení se ukládá jen v tomto zařízení. Dole v části Záloha a přenos nastavení ho tlačítkem Exportovat do souboru uložíte a tlačítkem Importovat ze souboru obnovíte.</p>
+  <button type="button" class="primary" id="aboutClose">Zavřít</button>
+</div>
+</dialog>
 
 <script id="engine">
 /* Pure calculation engine, no DOM. Monthly steps. */
@@ -594,6 +631,8 @@ $('file').addEventListener('change',function(){
   r.onerror=function(){ $('msg').textContent='Soubor se nepodařilo přečíst. Zkuste ho vybrat znovu.'; };
   r.readAsText(f);
 });
+$('aboutOpen').addEventListener('click',function(){ $('about').showModal(); $('about').scrollTop=0; });
+$('aboutClose').addEventListener('click',function(){ $('about').close(); });
 S=load(); renderForm(); syncStatic(); update();
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0) navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
